@@ -1,6 +1,7 @@
 package com.gotummyfuel.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "purchase_items")
@@ -18,9 +19,11 @@ public class PurchaseItem {
 
     private String unit; // e.g., "1 kg", "500 ml", "Pack of 6"
 
-    private Double costPrice;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal costPrice;
 
-    private Double mrp;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal mrp;
 
     private Integer stockQuantity;
 
@@ -32,7 +35,7 @@ public class PurchaseItem {
 
     public PurchaseItem() {}
 
-    public PurchaseItem(String name, String category, String unit, Double costPrice, Double mrp, Integer stockQuantity, Integer lowStockThreshold, String iconEmoji) {
+    public PurchaseItem(String name, String category, String unit, BigDecimal costPrice, BigDecimal mrp, Integer stockQuantity, Integer lowStockThreshold, String iconEmoji) {
         this.name = name;
         this.category = category;
         this.unit = unit;
@@ -78,19 +81,19 @@ public class PurchaseItem {
         this.unit = unit;
     }
 
-    public Double getCostPrice() {
+    public BigDecimal getCostPrice() {
         return costPrice;
     }
 
-    public void setCostPrice(Double costPrice) {
+    public void setCostPrice(BigDecimal costPrice) {
         this.costPrice = costPrice;
     }
 
-    public Double getMrp() {
+    public BigDecimal getMrp() {
         return mrp;
     }
 
-    public void setMrp(Double mrp) {
+    public void setMrp(BigDecimal mrp) {
         this.mrp = mrp;
     }
 

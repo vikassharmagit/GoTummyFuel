@@ -49,23 +49,19 @@ public class DataInitializer implements CommandLineRunner {
         seedMenuItem("Namkeen", "10.00");
         seedMenuItem("Water Bottle", "20.00");
 
-        // Seed admin user
-        if (userRepository.findByUsername("admin").isEmpty()) {
-            User admin = new User();
-            admin.setUsername("admin");
-            admin.setPassword(passwordEncoder.encode("admin123"));
-            admin.setRole("ADMIN");
-            userRepository.save(admin);
-        }
+        // Upsert admin user and reset the demo password.
+        User admin = userRepository.findByUsername("admin").orElse(new User());
+        admin.setUsername("admin");
+        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setRole("ADMIN");
+        userRepository.save(admin);
 
-        // Seed manager user for floor view & billing
-        if (userRepository.findByUsername("manager").isEmpty()) {
-            User manager = new User();
-            manager.setUsername("manager");
-            manager.setPassword(passwordEncoder.encode("manager123"));
-            manager.setRole("MANAGER");
-            userRepository.save(manager);
-        }
+        // Upsert manager user and reset the demo password.
+        User manager = userRepository.findByUsername("manager").orElse(new User());
+        manager.setUsername("manager");
+        manager.setPassword(passwordEncoder.encode("manager123"));
+        manager.setRole("MANAGER");
+        userRepository.save(manager);
     }
 
     private void seedMenuItem(String name, String price) {

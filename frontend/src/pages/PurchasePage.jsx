@@ -43,7 +43,7 @@ export default function PurchasePage() {
   // Fetch Purchased Items from Backend
   const fetchPurchaseItems = useCallback(async () => {
     try {
-      const res = await api.get('/api/purchases/items');
+      const res = await api.get('/purchases/items');
       setItems(res.data || []);
     } catch (err) {
       console.warn('Backend items endpoint unreachable, maintaining local state', err);
@@ -75,7 +75,7 @@ export default function PurchasePage() {
     );
 
     try {
-      await api.put(`/api/purchases/items/${itemId}/stock`, { delta });
+      await api.put(`/purchases/items/${itemId}/stock`, { delta });
     } catch (err) {
       console.warn('Failed to update stock on backend', err);
     }
@@ -88,7 +88,7 @@ export default function PurchasePage() {
     setItems((prev) => prev.filter((i) => i.id !== itemId));
 
     try {
-      await api.delete(`/api/purchases/items/${itemId}`);
+      await api.delete(`/purchases/items/${itemId}`);
     } catch (err) {
       console.warn('Failed to delete item from backend', err);
     }
@@ -99,7 +99,7 @@ export default function PurchasePage() {
     if (!window.confirm('Clear all purchased items from stock?')) return;
     setItems([]);
     try {
-      await api.delete('/api/purchases/items/clear-all');
+      await api.delete('/purchases/items/clear-all');
     } catch (err) {
       console.warn('Failed to clear items from backend', err);
     }
@@ -257,7 +257,7 @@ export default function PurchasePage() {
     };
 
     try {
-      const res = await api.post('/api/purchases/items', itemObj);
+      const res = await api.post('/purchases/items', itemObj);
       if (res.data) {
         setItems((prev) => [res.data, ...prev]);
       }

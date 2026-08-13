@@ -5,9 +5,11 @@ import com.gotummyfuel.entity.MenuItem;
 import com.gotummyfuel.entity.Order;
 import com.gotummyfuel.repository.MenuItemRepository;
 import com.gotummyfuel.repository.OrderRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -25,8 +27,25 @@ public class OrderService {
 
     @Transactional
     public Order addOrder(OrderRequest request) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order request is required");
+        }
+        if (request.getTableNumber() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Table number is required");
+        }
+        if (request.getMenuItemId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Menu item is required");
+        }
+        if (request.getQuantity() == null || request.getQuantity() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
+        }
+        tableService.getTable(request.getTableNumber());
+
         MenuItem menuItem = menuItemRepository.findById(request.getMenuItemId())
-                .orElseThrow(() -> new RuntimeException("Menu item not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+        if (!Boolean.TRUE.equals(menuItem.getActive())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Menu item is inactive");
+        }
 
         Order order = new Order();
         order.setTableNumber(request.getTableNumber());
@@ -50,9 +69,12 @@ public class OrderService {
 
     @Transactional
     public void payTable(Integer tableNumber) {
+        if (tableNumber == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Table number is required");
+        }
         List<Order> openOrders = orderRepository.findByTableNumberAndStatus(tableNumber, Order.OrderStatus.OPEN);
         if (openOrders.isEmpty()) {
-            throw new RuntimeException("No open orders for table " + tableNumber);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No open orders for table " + tableNumber);
         }
         openOrders.forEach(order -> order.setStatus(Order.OrderStatus.PAID));
         orderRepository.saveAll(openOrders);
@@ -62,7 +84,7 @@ public class OrderService {
     @Transactional
     public void deleteOrder(Long orderId) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         orderRepository.delete(order);
         // Check if table still has open orders
         List<Order> remaining = orderRepository.findByTableNumberAndStatus(

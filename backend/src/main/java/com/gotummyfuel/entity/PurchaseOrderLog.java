@@ -1,6 +1,7 @@
 package com.gotummyfuel.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -13,7 +14,8 @@ public class PurchaseOrderLog {
 
     private LocalDateTime orderTimestamp;
 
-    private Double totalAmount;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal totalAmount;
 
     private Integer itemCount;
 
@@ -28,7 +30,7 @@ public class PurchaseOrderLog {
         this.orderTimestamp = LocalDateTime.now();
     }
 
-    public PurchaseOrderLog(Double totalAmount, Integer itemCount, String paymentMethod, String vendorName, String itemsSummaryJson) {
+    public PurchaseOrderLog(BigDecimal totalAmount, Integer itemCount, String paymentMethod, String vendorName, String itemsSummaryJson) {
         this.orderTimestamp = LocalDateTime.now();
         this.totalAmount = totalAmount;
         this.itemCount = itemCount;
@@ -55,11 +57,11 @@ public class PurchaseOrderLog {
         this.orderTimestamp = orderTimestamp;
     }
 
-    public Double getTotalAmount() {
+    public BigDecimal getTotalAmount() {
         return totalAmount;
     }
 
-    public void setTotalAmount(Double totalAmount) {
+    public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
 

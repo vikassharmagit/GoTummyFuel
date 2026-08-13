@@ -3,7 +3,9 @@ package com.gotummyfuel.service;
 import com.gotummyfuel.entity.TableEntity;
 import com.gotummyfuel.repository.TableRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -19,7 +21,7 @@ public class TableService {
 
     public TableEntity getTable(Integer tableNumber) {
         return tableRepository.findByTableNumber(tableNumber)
-                .orElseThrow(() -> new RuntimeException("Table not found: " + tableNumber));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Table not found: " + tableNumber));
     }
 
     public void occupyTable(Integer tableNumber) {
