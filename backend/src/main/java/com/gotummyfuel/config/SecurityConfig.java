@@ -46,6 +46,16 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers(
+                        "/",
+                        "/index.html",
+                        "/login",
+                        "/order/**",
+                        "/purchases",
+                        "/admin/dashboard",
+                        "/assets/**",
+                        "/favicon.ico"
+                ).permitAll()
                 .requestMatchers("/api/tables/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/menu/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/orders/**").hasAnyRole("ADMIN", "MANAGER")
