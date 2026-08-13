@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: GoTummyFuel App Runner service from an ECR Docker image.
+
+Parameters:
+  ServiceName:
+    Type: String
+    Default: gotummyfuel
+  ImageIdentifier:
+    Type: String
+    Description: Full ECR image URI, including tag.
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: JWT signing secret for the backend.
+
+Resources:
+  AppRunnerEcrAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: build.apprunner.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSAppRunnerServicePolicyForECRAccess
+
+  Service:
+    Type: AWS::AppRunner::Service
+    Properties:
+      ServiceName: !Ref ServiceName
+      SourceConfiguration:
+        AuthenticationConfiguration:
+          AccessRoleArn: !GetAtt AppRunnerEcrAccessRole.Arn
+        AutoDeploymentsEnabled: true
+        ImageRepository:
+          ImageIdentifier: !Ref ImageIdentifier
+          ImageRepositoryType: ECR
+          ImageConfiguration:
+            Port: "8080"
+            RuntimeEnvironmentVariables:
+              - Name: SERVER_PORT
+                Value: "8080"
+              - Name: JWT_SECRET
+                Value: !Ref JwtSecret
+              - Name: H2_CONSOLE_ENABLED
+                Value: "false"
+              - Name: JPA_SHOW_SQL
+                Value: "false"
+              - Name: JPA_FORMAT_SQL
+                Value: "false"
+
+Outputs:
+  ServiceUrl:
+    Description: Public App Runner service URL.
+    Value: !GetAtt Service.ServiceUrl
