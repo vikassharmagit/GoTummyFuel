@@ -1,0 +1,22 @@
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Maven / Java build
+backend/target/
+backend/*.log
+
+# H2 database files
+backend/data/*.mv.db
+backend/data/*.trace.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Logs
+*.log
