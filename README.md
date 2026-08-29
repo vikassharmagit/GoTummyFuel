@@ -1,40 +1,249 @@
 # GoTummyFuel
 
-Restaurant POS application with a Spring Boot API and React frontend.
+**A simple restaurant point-of-sale (POS) application for managing tables, menus, orders, billing, and purchases.**
 
-## Run Locally With Docker
+## Overview
+
+GoTummyFuel helps restaurant staff run everyday counter and floor operations from one browser-based application. Managers can manage menu items and create orders. Administrators can also customize the floor layout and view the dashboard.
+
+The application is designed to run locally using Docker Desktop, so a user does not need to install Java, Node.js, Maven, or a database separately.
+
+## Table Of Contents
+
+- [Features](#features)
+- [Architecture And Tech Stack](#architecture-and-tech-stack)
+- [Installation And Setup](#installation-and-setup)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Tests](#tests)
+- [Troubleshooting](#troubleshooting)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [License](#license)
+- [Contact](#contact)
+
+## Features
+
+- Floor view showing free and occupied tables.
+- Admin-only table management: add, rename, and remove unused tables.
+- Menu catalog with automatic item codes, categories, prices, active/inactive status, and day-wise availability.
+- Manager and admin menu management.
+- Drag menu items into the Current Order panel; items stay visible in the menu.
+- Increase or decrease ordered item quantities with automatic line-total and bill-total updates.
+- Generate bills and mark table orders as paid.
+- Purchase and stock tracking.
+- Admin dashboard for daily sales and order information.
+- Light and dark theme support.
+
+## Architecture And Tech Stack
+
+```text
+Browser
+  |
+  v
+React + Vite frontend
+  |
+  v
+Spring Boot REST API
+  |
+  v
+H2 local database
+```
+
+| Area | Technology |
+| --- | --- |
+| Frontend | React 18, Vite, Axios, React Router |
+| Backend | Java 17, Spring Boot 3, Spring Security, Spring Data JPA |
+| Database | H2 file database for local use |
+| Authentication | JWT-based login |
+| Packaging | Docker and Docker Compose |
+
+## Installation And Setup
+
+### Recommended: Run With Docker Desktop
+
+This is the easiest option for non-technical users.
+
+#### 1. Install Docker Desktop
+
+Download and install [Docker Desktop](https://www.docker.com/products/docker-desktop/). On Windows, accept the default WSL setup if Docker Desktop asks for it, then restart the computer if requested.
+
+#### 2. Get The Project
+
+Download the project as a ZIP from [GitHub](https://github.com/vikassharmagit/GoTummyFuel), extract it, and open the extracted folder.
+
+#### 3. Start Docker Desktop
+
+Open **Docker Desktop** from the Start menu. Wait until it reports that Docker is running.
+
+#### 4. Open A Terminal In The Project Folder
+
+On Windows:
+
+1. Open the project folder in File Explorer.
+2. Click the address bar.
+3. Type `powershell` and press Enter.
+
+#### 5. Start GoTummyFuel
+
+Run this command:
 
 ```powershell
 docker compose up --build
 ```
 
-Open `http://localhost:8080`.
+The first run may take several minutes because Docker downloads and builds the application. Keep the terminal open while it runs.
 
-Default demo logins:
+#### 6. Open The Application
 
-- `manager` / `manager123`
-- `admin` / `admin123`
+Open [http://localhost:8080](http://localhost:8080) in Chrome, Edge, Firefox, or another modern browser.
 
-## Build The Production Image
+## Usage
+
+### Sign In
+
+Use the included demo accounts:
+
+| Access | Username | Password | Permissions |
+| --- | --- | --- | --- |
+| Manager | `manager` | `manager123` | Create orders, manage menu items, and manage purchases. |
+| Admin | `admin` | `admin123` | All manager permissions, floor layout management, and dashboard access. |
+
+### Basic Order Flow
+
+1. Sign in and select a table in Floor View.
+2. Drag a menu item into **Current Order**, or select it and choose **Add to Order**.
+3. Use `+` and `−` beside an ordered item to adjust its quantity. The price updates automatically.
+4. Select **Generate Bill** when the customer is ready to pay.
+5. Complete payment to free the table.
+
+### Menu And Floor Management
+
+1. Select **Menu** from the Floor View header to add, edit, activate, or deactivate items.
+2. Administrators can add a new table, rename a table, or remove an unused table directly from Floor View.
+
+### Start It Again Later
+
+Open Docker Desktop, open a PowerShell window in the project folder, and run:
+
+```powershell
+docker compose up
+```
+
+To run the application in the background:
+
+```powershell
+docker compose up -d
+```
+
+## Configuration
+
+The Docker configuration is in `docker-compose.yml`.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `SERVER_PORT` | `8080` | Browser port for the application. |
+| `JWT_SECRET` | Local development value | Secret used to sign logins. Change it before sharing or deploying the app. |
+| `MENU_TIME_ZONE` | `Asia/Kolkata` | Time zone used for day-wise menu availability. |
+| `CORS_ALLOWED_ORIGINS` | Localhost URLs | Allowed browser origins. |
+
+### Use A Different Browser Port
+
+If port 8080 is already being used, edit `docker-compose.yml` and change:
+
+```yaml
+- "8080:8080"
+```
+
+to:
+
+```yaml
+- "8082:8080"
+```
+
+Then restart with `docker compose up --build` and open [http://localhost:8082](http://localhost:8082).
+
+## Tests
+
+For developers with Java 17 and Maven installed, run backend tests with:
+
+```powershell
+cd backend
+mvn test
+```
+
+For frontend checks, run:
+
+```powershell
+cd frontend
+npm install
+npm run lint
+npm run build
+```
+
+## Troubleshooting
+
+### Docker command is not found
+
+Docker Desktop is not installed or has not started. Install/open Docker Desktop, wait for it to be running, close PowerShell, then open a new PowerShell window.
+
+### The browser cannot open the application
+
+Wait one or two minutes after `docker compose up --build`, then refresh [http://localhost:8080](http://localhost:8080). Check the terminal window for an error message.
+
+### Stop The Application
+
+When it is running in the current terminal, press `Ctrl+C`.
+
+When it is running in the background, use:
+
+```powershell
+docker compose down
+```
+
+Your local data remains available the next time you start the application.
+
+### Reset All Local Data
+
+> Warning: this permanently deletes local orders, menu changes, purchases, and table changes.
+
+```powershell
+docker compose down -v
+docker compose up --build
+```
+
+## Deployment
+
+### Build A Docker Image
 
 ```powershell
 docker build -t gotummyfuel:local .
 docker run --rm -p 8080:8080 -e JWT_SECRET="ChangeThisSecretAtLeast32Characters" gotummyfuel:local
 ```
 
-The production image serves both the React app and backend API from one Spring Boot container.
+The Docker image serves the React frontend and Spring Boot API from one container.
 
-## Deploy To AWS App Runner
+### AWS App Runner
 
-Prerequisites:
-
-- Docker Desktop running
-- AWS CLI configured with permission for ECR, IAM, CloudFormation, and App Runner
+You need Docker Desktop and an AWS CLI profile with access to ECR, IAM, CloudFormation, and App Runner.
 
 ```powershell
 .\deploy\deploy-apprunner.ps1 -Region us-east-1 -JwtSecret "ChangeThisAwsSecretAtLeast32Characters"
 ```
 
-The script builds the Docker image, pushes it to ECR, deploys the App Runner service, and prints the public service URL.
+For a production deployment, use a managed database such as Amazon RDS PostgreSQL instead of the local H2 database.
 
-Note: the default container uses H2 file storage. For persistent production data, configure a managed database such as Amazon RDS PostgreSQL and pass the datasource environment variables to the service.
+## Contributing
+
+1. Create a branch for your change.
+2. Make the change and run the relevant tests.
+3. Commit with a clear message.
+4. Open a pull request describing the change and how it was tested.
+
+## License
+
+No license file has been added to this repository yet. Do not assume permission to reuse or redistribute the project outside its intended use until a license is selected.
+
+## Contact
+
+Project repository: [github.com/vikassharmagit/GoTummyFuel](https://github.com/vikassharmagit/GoTummyFuel)
