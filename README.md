@@ -106,8 +106,8 @@ Use the included demo accounts:
 
 | Access | Username | Password | Permissions |
 | --- | --- | --- | --- |
-| Manager | `manager` | `manager123` | Create orders, manage menu items, and manage purchases. |
-| Admin | `admin` | `admin123` | All manager permissions, floor layout management, and dashboard access. |
+| Manager | | Create orders, manage menu items, and manage purchases. |
+| Admin | | All manager permissions, floor layout management, and dashboard access. |
 
 ### Basic Order Flow
 
