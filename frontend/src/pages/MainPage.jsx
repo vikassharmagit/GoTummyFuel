@@ -10,6 +10,10 @@ export default function MainPage() {
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [tableFormName, setTableFormName] = useState('');
+  const [editingTable, setEditingTable] = useState(null);
+  const [tableMessage, setTableMessage] = useState(null);
+  const [savingTable, setSavingTable] = useState(false);
   const { logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -46,6 +50,58 @@ export default function MainPage() {
 
   const occupiedCount = tables.filter(t => t.status === 'OCCUPIED').length;
   const freeCount = tables.filter(t => t.status === 'FREE').length;
+  const isAdmin = user?.role === 'ADMIN';
+
+  const displayNameFor = (table) => table.displayName || (table.tableNumber === 0 ? 'Takeaway' : `Table ${table.tableNumber}`);
+
+  const handleTableSave = async (event) => {
+    event.preventDefault();
+    setSavingTable(true);
+    setTableMessage(null);
+    try {
+      if (editingTable) {
+        await api.put(`/tables/${editingTable.id}`, { displayName: tableFormName });
+        setTableMessage({ type: 'success', text: 'Table renamed.' });
+      } else {
+        await api.post('/tables', { displayName: tableFormName });
+        setTableMessage({ type: 'success', text: 'Table added.' });
+      }
+      setEditingTable(null);
+      setTableFormName('');
+      await fetchTables();
+    } catch (requestError) {
+      setTableMessage({ type: 'error', text: requestError.response?.data?.message || 'Could not save the table.' });
+    } finally {
+      setSavingTable(false);
+    }
+  };
+
+  const handleRemoveTable = async (table) => {
+    if (!window.confirm(`Remove ${displayNameFor(table)}?`)) return;
+    setTableMessage(null);
+    try {
+      await api.delete(`/tables/${table.id}`);
+      if (editingTable?.id === table.id) {
+        setEditingTable(null);
+        setTableFormName('');
+      }
+      setTableMessage({ type: 'success', text: 'Table removed.' });
+      await fetchTables();
+    } catch (requestError) {
+      setTableMessage({ type: 'error', text: requestError.response?.data?.message || 'Could not remove the table.' });
+    }
+  };
+
+  const startRename = (table) => {
+    setEditingTable(table);
+    setTableFormName(displayNameFor(table));
+    setTableMessage(null);
+  };
+
+  const cancelRename = () => {
+    setEditingTable(null);
+    setTableFormName('');
+  };
 
   return (
     <div className="main-page">
@@ -97,6 +153,13 @@ export default function MainPage() {
           >
             🛒 Purchases
           </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => navigate('/menu-management')}
+            id="menu-management-btn"
+          >
+            Menu
+          </button>
           {user?.role === 'ADMIN' && (
             <button
               className="btn btn-primary btn-sm"
@@ -119,8 +182,33 @@ export default function MainPage() {
       {/* Main Content */}
       <main className="main-content">
         <div className="section-header">
-          <h2 className="section-title">Floor View</h2>
-          <p className="section-subtitle">Select a table to manage orders</p>
+          <div>
+            <h2 className="section-title">Floor View</h2>
+            <p className="section-subtitle">Select a table to manage orders</p>
+          </div>
+          {isAdmin && (
+            <div className="floor-management">
+              <form className="floor-management-form" onSubmit={handleTableSave}>
+                <input
+                  className="input"
+                  value={tableFormName}
+                  onChange={(event) => setTableFormName(event.target.value)}
+                  placeholder={editingTable ? 'Table name' : 'New table name (optional)'}
+                  aria-label={editingTable ? 'New table name' : 'New table name'}
+                  maxLength="80"
+                />
+                <button className="btn btn-primary btn-sm" type="submit" disabled={savingTable}>
+                  {savingTable ? 'Saving...' : editingTable ? 'Save name' : 'Add table'}
+                </button>
+                {editingTable && (
+                  <button className="btn btn-ghost btn-sm" type="button" onClick={cancelRename} disabled={savingTable}>
+                    Cancel
+                  </button>
+                )}
+              </form>
+              {tableMessage && <p className={`floor-message ${tableMessage.type}`}>{tableMessage.text}</p>}
+            </div>
+          )}
         </div>
 
         {loading && (
@@ -141,7 +229,13 @@ export default function MainPage() {
         {!loading && !error && (
           <div className="tables-grid" id="tables-grid">
             {tables.map((table) => (
-              <TableBlock key={table.tableNumber} table={table} />
+              <TableBlock
+                key={table.id ?? table.tableNumber}
+                table={table}
+                canManage={isAdmin}
+                onEdit={startRename}
+                onRemove={handleRemoveTable}
+              />
             ))}
           </div>
         )}

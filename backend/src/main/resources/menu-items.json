@@ -1,0 +1,12 @@
+[
+  { "itemCode": "BEV-001", "name": "Chai (Tea)", "category": "Beverages", "price": 10.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+  { "itemCode": "BEV-002", "name": "Cold Drink", "category": "Beverages", "price": 25.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+  { "itemCode": "BEV-003", "name": "Water Bottle", "category": "Beverages", "price": 20.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+  { "itemCode": "SNK-001", "name": "Samosa", "category": "Snacks", "price": 15.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"] },
+  { "itemCode": "SNK-002", "name": "Bread Pakoda", "category": "Snacks", "price": 20.00, "availableDays": ["MONDAY", "WEDNESDAY", "FRIDAY", "SUNDAY"] },
+  { "itemCode": "SNK-003", "name": "Aloo Tikki", "category": "Snacks", "price": 20.00, "availableDays": ["TUESDAY", "THURSDAY", "SATURDAY"] },
+  { "itemCode": "SNK-004", "name": "Maggi", "category": "Snacks", "price": 40.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+  { "itemCode": "SNK-005", "name": "Biscuit", "category": "Packaged", "price": 5.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+  { "itemCode": "SNK-006", "name": "Namkeen", "category": "Packaged", "price": 10.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+  { "itemCode": "OTH-001", "name": "Cigarette", "category": "Other", "price": 12.00, "availableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] }
+]

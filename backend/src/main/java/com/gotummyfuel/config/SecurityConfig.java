@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -20,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.Arrays;
 import java.util.List;
@@ -50,12 +52,16 @@ public class SecurityConfig {
                         "/",
                         "/index.html",
                         "/login",
+                        "/menu-management",
                         "/order/**",
                         "/purchases",
                         "/admin/dashboard",
                         "/assets/**",
                         "/favicon.ico"
                 ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/tables/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/tables/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/tables/**").hasRole("ADMIN")
                 .requestMatchers("/api/tables/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/menu/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/orders/**").hasAnyRole("ADMIN", "MANAGER")
@@ -64,6 +70,9 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint((request, response, authException) ->
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication required")))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

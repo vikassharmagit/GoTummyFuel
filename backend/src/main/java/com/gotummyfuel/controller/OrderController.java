@@ -1,6 +1,7 @@
 package com.gotummyfuel.controller;
 
 import com.gotummyfuel.dto.OrderRequest;
+import com.gotummyfuel.dto.OrderQuantityRequest;
 import com.gotummyfuel.entity.Order;
 import com.gotummyfuel.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,11 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<Order> addOrder(@RequestBody OrderRequest request) {
         return ResponseEntity.ok(orderService.addOrder(request));
+    }
+
+    @PutMapping("/{orderId}/quantity")
+    public ResponseEntity<Order> updateQuantity(@PathVariable Long orderId, @RequestBody OrderQuantityRequest request) {
+        return ResponseEntity.ok(orderService.updateQuantity(orderId, request));
     }
 
     @GetMapping("/table/{tableNumber}")

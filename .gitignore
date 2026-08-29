@@ -7,6 +7,7 @@ frontend/.env.local
 # Maven / Java build
 backend/target/
 backend/*.log
+backend/src/main/resources/static/
 
 # H2 database files
 backend/data/*.mv.db

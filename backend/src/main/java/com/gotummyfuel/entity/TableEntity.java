@@ -18,6 +18,9 @@ public class TableEntity {
     @Column(unique = true, nullable = false)
     private Integer tableNumber; // 0 = Takeaway, 1-6 = tables
 
+    @Column
+    private String displayName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TableStatus status = TableStatus.FREE;

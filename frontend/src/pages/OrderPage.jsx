@@ -10,8 +10,8 @@ export default function OrderPage() {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const tableNum = parseInt(tableNumber);
-  const tableLabel = tableNum === 0 ? '🛵 Takeaway' : `🪑 Table ${tableNum}`;
 
+  const [tableLabel, setTableLabel] = useState(tableNum === 0 ? '🛵 Takeaway' : `🪑 Table ${tableNum}`);
   const [menuItems, setMenuItems] = useState([]);
   const [orders, setOrders] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -22,6 +22,8 @@ export default function OrderPage() {
   const [paying, setPaying] = useState(false);
   const [toast, setToast] = useState(null);
   const [addingItem, setAddingItem] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [draggingOverOrder, setDraggingOverOrder] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const showToast = (message, type = 'success') => {
@@ -52,23 +54,84 @@ export default function OrderPage() {
     fetchOrders();
   }, [fetchOrders]);
 
-  const handleAddItem = async () => {
-    if (!selectedItem || quantity < 1) return;
+  useEffect(() => {
+    let cancelled = false;
+    const fallback = tableNum === 0 ? 'Takeaway' : `Table ${tableNum}`;
+    setTableLabel(`${tableNum === 0 ? '🛵' : '🪑'} ${fallback}`);
+
+    const fetchTable = async () => {
+      try {
+        const response = await api.get(`/tables/${tableNum}`);
+        if (!cancelled) {
+          const table = response.data;
+          const name = table.displayName || (table.tableNumber === 0 ? 'Takeaway' : `Table ${table.tableNumber}`);
+          setTableLabel(`${table.tableNumber === 0 ? '🛵' : '🪑'} ${name}`);
+        }
+      } catch (err) {
+        console.error('Failed to fetch table', err);
+      }
+    };
+
+    fetchTable();
+    return () => {
+      cancelled = true;
+    };
+  }, [tableNum]);
+
+  const addMenuItem = async (menuItemId, itemQuantity = 1) => {
+    if (!menuItemId || itemQuantity < 1 || addingItem) return;
     setAddingItem(true);
     try {
       await api.post('/orders', {
         tableNumber: tableNum,
-        menuItemId: selectedItem,
-        quantity: parseInt(quantity),
+        menuItemId,
+        quantity: parseInt(itemQuantity),
       });
       await fetchOrders();
-      const item = menuItems.find(m => m.id === selectedItem);
-      showToast(`Added ${quantity}× ${item?.name}`);
-      setQuantity(1);
+      const item = menuItems.find(m => m.id === menuItemId);
+      showToast(`Added ${itemQuantity}× ${item?.name}`);
     } catch (err) {
       showToast('Failed to add item', 'error');
     } finally {
       setAddingItem(false);
+    }
+  };
+
+  const handleAddItem = async () => {
+    await addMenuItem(selectedItem, quantity);
+    setQuantity(1);
+  };
+
+  const handleDragStart = (event, item) => {
+    event.dataTransfer.setData('text/plain', String(item.id));
+    event.dataTransfer.effectAllowed = 'copy';
+    setSelectedItem(item.id);
+  };
+
+  const handleDropOnOrder = async (event) => {
+    event.preventDefault();
+    setDraggingOverOrder(false);
+    const menuItemId = Number(event.dataTransfer.getData('text/plain'));
+    if (Number.isInteger(menuItemId) && menuItemId > 0) {
+      await addMenuItem(menuItemId);
+    }
+  };
+
+  const handleQuantityChange = async (order, nextQuantity) => {
+    if (updatingOrderId) return;
+    setUpdatingOrderId(order.id);
+    try {
+      if (nextQuantity <= 0) {
+        await api.delete(`/orders/${order.id}`);
+        showToast(`${order.menuItem?.name} removed`);
+      } else {
+        await api.put(`/orders/${order.id}/quantity`, { quantity: nextQuantity });
+      }
+      await fetchOrders();
+    } catch (err) {
+      showToast('Could not update item quantity', 'error');
+    } finally {
+      setUpdatingOrderId(null);
     }
   };
 
@@ -177,7 +240,10 @@ export default function OrderPage() {
                 key={item.id}
                 className={`menu-item-card ${selectedItem === item.id ? 'selected' : ''}`}
                 onClick={() => setSelectedItem(item.id)}
+                onDragStart={(event) => handleDragStart(event, item)}
+                draggable
                 id={`menu-item-${item.id}`}
+                title="Drag to Current Order or select to add"
               >
                 <div className="menu-item-name">{item.name}</div>
                 <div className="menu-item-price">₹{item.price}</div>
@@ -211,7 +277,13 @@ export default function OrderPage() {
         </div>
 
         {/* Right: Current Order */}
-        <div className="order-panel glass-card" id="order-panel">
+        <div
+          className={`order-panel glass-card ${draggingOverOrder ? 'order-drop-active' : ''}`}
+          id="order-panel"
+          onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDraggingOverOrder(true); }}
+          onDragLeave={() => setDraggingOverOrder(false)}
+          onDrop={handleDropOnOrder}
+        >
           <div className="panel-header">
             <h2>Current Order</h2>
             <span className="running-total">₹{runningTotal.toFixed(2)}</span>
@@ -221,7 +293,7 @@ export default function OrderPage() {
             <div className="empty-order" id="empty-order">
               <span>🛒</span>
               <p>No items added yet</p>
-              <p className="empty-hint">Select from the menu and tap Add</p>
+              <p className="empty-hint">Drag an item here or select it and tap Add</p>
             </div>
           ) : (
             <div className="order-list" id="order-list">
@@ -232,10 +304,32 @@ export default function OrderPage() {
                     <span className="order-item-meta">×{order.quantity} · ₹{order.priceAtOrder} each</span>
                   </div>
                   <div className="order-row-right">
+                    <div className="order-quantity-controls" aria-label={`Quantity for ${order.menuItem?.name}`}>
+                      <button
+                        className="order-quantity-btn"
+                        onClick={() => handleQuantityChange(order, order.quantity - 1)}
+                        disabled={updatingOrderId === order.id}
+                        aria-label={`Decrease ${order.menuItem?.name}`}
+                        title={order.quantity === 1 ? 'Remove item' : 'Decrease quantity'}
+                      >
+                        −
+                      </button>
+                      <span className="order-quantity-value">{order.quantity}</span>
+                      <button
+                        className="order-quantity-btn"
+                        onClick={() => handleQuantityChange(order, order.quantity + 1)}
+                        disabled={updatingOrderId === order.id}
+                        aria-label={`Increase ${order.menuItem?.name}`}
+                        title="Increase quantity"
+                      >
+                        +
+                      </button>
+                    </div>
                     <span className="order-row-total">₹{(order.priceAtOrder * order.quantity).toFixed(2)}</span>
                     <button
                       className="cancel-order-btn"
                       onClick={() => handleDeleteOrder(order.id)}
+                      disabled={updatingOrderId === order.id}
                       title="Cancel this item"
                       id={`delete-order-${order.id}`}
                     >✕</button>

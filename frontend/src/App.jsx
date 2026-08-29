@@ -6,6 +6,7 @@ import OrderPage from './pages/OrderPage';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import PurchasePage from './pages/PurchasePage';
+import MenuManagementPage from './pages/MenuManagementPage';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -52,6 +53,14 @@ export default function App() {
               }
             />
             <Route
+              path="/menu-management"
+              element={
+                <RequireAuth>
+                  <MenuManagementPage />
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/admin/dashboard"
               element={
                 <RequireAdmin>
@@ -66,5 +75,4 @@ export default function App() {
     </ThemeProvider>
   );
 }
-
 

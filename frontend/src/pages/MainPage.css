@@ -97,6 +97,11 @@
 }
 
 .section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
   margin-bottom: 32px;
 }
 .section-title {
@@ -109,6 +114,38 @@
   font-size: 0.875rem;
   color: var(--text-secondary);
   margin-top: 6px;
+}
+
+.floor-management {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.floor-management-form {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.floor-management-form .input {
+  min-width: 220px;
+}
+
+.floor-message {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.floor-message.success {
+  color: var(--accent-green);
+}
+
+.floor-message.error {
+  color: var(--accent-red);
 }
 
 .tables-grid {
@@ -164,6 +201,15 @@
   .tables-grid {
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 12px;
+  }
+  .floor-management,
+  .floor-management-form {
+    align-items: stretch;
+    width: 100%;
+  }
+  .floor-management-form .input {
+    min-width: 0;
+    flex: 1 1 180px;
   }
 }
 
