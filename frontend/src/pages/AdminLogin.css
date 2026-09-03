@@ -132,3 +132,28 @@
   transform: translateY(-1px);
 }
 
+@media (max-width: 480px) {
+  .login-page {
+    align-items: flex-start;
+    padding: 72px 16px 24px;
+    overflow-y: auto;
+  }
+  .login-theme-toggle {
+    top: 16px;
+    right: 16px;
+  }
+  .login-glow {
+    width: 320px;
+    height: 320px;
+    top: 28%;
+  }
+  .login-card {
+    padding: 28px 20px;
+  }
+  .login-icon {
+    font-size: 2.5rem;
+  }
+  .login-title {
+    font-size: 1.5rem;
+  }
+}

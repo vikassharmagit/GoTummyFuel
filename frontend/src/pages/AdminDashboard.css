@@ -223,4 +223,12 @@
 }
 @media (max-width: 600px) {
   .kpi-grid { grid-template-columns: 1fr; }
+  .dashboard-header { padding: 12px 16px; align-items: flex-start; }
+  .dashboard-header > .flex:last-child { width: 100%; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .dashboard-header > .flex:last-child::-webkit-scrollbar { display: none; }
+  .dashboard-content { padding: 16px; }
+  .dashboard-panel { padding: 18px 14px; }
+  .dashboard-title { font-size: 1.1rem; }
+  .chart-row { grid-template-columns: 92px 1fr 32px; gap: 8px; }
+  .orders-table { min-width: 560px; }
 }

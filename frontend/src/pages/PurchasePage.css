@@ -426,9 +426,20 @@
 }
 
 @media (max-width: 480px) {
+  .purchase-header { align-items: flex-start; }
+  .brand-section { align-items: flex-start; }
+  .header-right-actions { justify-content: flex-start; scrollbar-width: none; }
+  .header-right-actions::-webkit-scrollbar { display: none; }
   .purchase-title { font-size: 1.15rem; }
   .stats-ribbon { grid-template-columns: 1fr; }
+  .filter-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .filter-chips > span { flex: 0 0 auto; }
+  .filter-chip { flex: 0 0 auto; }
   .products-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
   .product-card { padding: 12px; }
   .product-icon-display { width: 44px; height: 44px; font-size: 1.8rem; }
+  .stock-status-pill { font-size: .64rem; padding: 4px 6px; }
+  .product-action-row { align-items: stretch; }
+  .stepper-btn { padding: 7px 8px; }
 }

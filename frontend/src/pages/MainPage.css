@@ -214,6 +214,9 @@
 }
 
 @media (max-width: 480px) {
+  .main-header {
+    align-items: flex-start;
+  }
   .header-brand {
     gap: 10px;
   }
@@ -224,8 +227,25 @@
     width: 100%;
     justify-content: space-between;
   }
+  .header-actions {
+    justify-content: flex-start;
+    gap: 8px;
+    scrollbar-width: none;
+  }
+  .header-actions::-webkit-scrollbar { display: none; }
   .stat-chip {
     flex: 1;
     justify-content: center;
+  }
+  .section-header {
+    align-items: stretch;
+    margin-bottom: 20px;
+  }
+  .tables-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .main-footer {
+    padding: 16px;
   }
 }

@@ -138,3 +138,14 @@
   from { opacity: 0; transform: translateY(24px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+@media (max-width: 480px) {
+  .modal-overlay { padding: 12px; align-items: flex-end; }
+  .modal-box { max-height: calc(100vh - 24px); padding: 20px 16px; border-radius: 16px; }
+  .modal-header { margin-bottom: 16px; }
+  .modal-header h2 { font-size: 1.25rem; }
+  .bill-header-row, .bill-row { grid-template-columns: minmax(100px, 1fr) 32px 58px; padding: 10px; }
+  .bill-header-row > :nth-child(3), .bill-row > :nth-child(3) { display: none; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { width: 100%; }
+}

@@ -113,3 +113,16 @@
   0%, 100% { box-shadow: 0 0 8px rgba(233, 69, 96, 0.3); }
   50% { box-shadow: 0 0 20px rgba(233, 69, 96, 0.7), 0 0 40px rgba(233,69,96,0.2); }
 }
+
+@media (max-width: 480px) {
+  .table-block {
+    min-height: 132px;
+    padding: 20px 10px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .table-icon { font-size: 1.8rem; }
+  .table-label { font-size: .86rem; text-align: center; overflow-wrap: anywhere; }
+  .table-actions { top: 7px; left: 7px; }
+  .table-action-btn { width: 26px; height: 26px; }
+}
