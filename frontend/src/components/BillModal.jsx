@@ -1,8 +1,66 @@
 import { useEffect } from 'react';
 import './BillModal.css';
 
+const escapeHtml = (value) => String(value ?? '')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll("'", '&#039;');
+
 export default function BillModal({ billData, tableLabel, onClose, onPay, paying }) {
   const { orders = [], total = 0 } = billData || {};
+
+  const handlePrint = () => {
+    const receiptWindow = window.open('', '_blank', 'width=480,height=720');
+    if (!receiptWindow) return;
+
+    const orderRows = orders.map((order) => {
+      const quantity = Number(order.quantity) || 0;
+      const price = Number(order.priceAtOrder) || 0;
+      return `
+        <tr>
+          <td>${escapeHtml(order.menuItem?.name)}</td>
+          <td>${quantity}</td>
+          <td>Rs. ${price.toFixed(2)}</td>
+          <td>Rs. ${(price * quantity).toFixed(2)}</td>
+        </tr>`;
+    }).join('');
+
+    receiptWindow.document.write(`<!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8" />
+          <title>FACADE - Cafe & More Receipt</title>
+          <style>
+            @page { margin: 12mm; }
+            * { box-sizing: border-box; }
+            body { margin: 0; color: #111; font-family: Arial, sans-serif; font-size: 12px; }
+            .receipt { max-width: 720px; margin: 0 auto; }
+            h1 { margin: 0 0 6px; font-size: 22px; }
+            .meta { margin: 0 0 18px; color: #444; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { padding: 9px 6px; border-bottom: 1px solid #ddd; text-align: right; }
+            th:first-child, td:first-child { text-align: left; }
+            th { background: #f2f2f2; font-size: 10px; text-transform: uppercase; }
+            .total { display: flex; justify-content: flex-end; gap: 32px; margin-top: 16px; font-size: 18px; font-weight: 700; }
+          </style>
+        </head>
+        <body>
+          <main class="receipt">
+            <h1>FACADE - Cafe &amp; More</h1>
+            <p class="meta">Bill for ${escapeHtml(tableLabel)}<br />Printed ${escapeHtml(new Date().toLocaleString('en-IN'))}</p>
+            <table>
+              <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+              <tbody>${orderRows}</tbody>
+            </table>
+            <div class="total"><span>Total</span><span>Rs. ${Number(total).toFixed(2)}</span></div>
+          </main>
+          <script>window.addEventListener('load', () => { window.print(); window.onafterprint = () => window.close(); });</script>
+        </body>
+      </html>`);
+    receiptWindow.document.close();
+  };
 
   useEffect(() => {
     const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -51,6 +109,14 @@ export default function BillModal({ billData, tableLabel, onClose, onPay, paying
 
         <div className="modal-actions">
           <button className="btn btn-ghost" onClick={onClose} id="bill-cancel-btn">Cancel</button>
+          <button
+            className="btn btn-ghost"
+            onClick={handlePrint}
+            disabled={orders.length === 0}
+            id="bill-print-btn"
+          >
+            🖨️ Print
+          </button>
           <button
             className="btn btn-success btn-lg"
             onClick={onPay}

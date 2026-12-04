@@ -10,7 +10,6 @@
   z-index: 1000;
   animation: fadeIn 0.2s ease;
 }
-
 .modal-box {
   background: #14142a;
   border: 1px solid rgba(255,255,255,0.1);

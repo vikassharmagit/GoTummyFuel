@@ -62,7 +62,7 @@ export default function AdminLogin() {
       <div className="login-glow" />
       <div className="login-card glass-card animate-slide" id="login-card">
         <div className="login-icon">🍵</div>
-        <h1 className="login-title">GoTummyFuel POS</h1>
+        <h1 className="login-title">FACADE - Cafe & More</h1>
         <p className="login-subtitle">Restaurant Staff & Management Access</p>
 
         {/* Quick Fill presets */}

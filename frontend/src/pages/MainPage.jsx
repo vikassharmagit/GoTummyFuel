@@ -110,8 +110,8 @@ export default function MainPage() {
         <div className="header-brand">
           <span className="brand-icon">🍵</span>
           <div>
-            <h1 className="brand-name">GoTummyFuel</h1>
-            <p className="brand-tagline">Restaurant POS</p>
+            <h1 className="brand-name">FACADE - Cafe & More</h1>
+            <p className="brand-tagline">Cafe POS</p>
           </div>
         </div>
         <div className="header-stats">
