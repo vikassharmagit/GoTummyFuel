@@ -10,8 +10,8 @@ services:
     environment:
       JWT_SECRET: "ChangeThisLocalDockerSecretAtLeast32Characters"
       CORS_ALLOWED_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080"
+      DATABASE_PATH: "/app/data/gotummyfueldb"
     volumes:
-      - gotummyfuel-data:/app/data
-
-volumes:
-  gotummyfuel-data:
+      # Keep data on the host, outside the Docker image and container lifecycle.
+      # Set HOST_DATA_DIR on a server, for example /opt/gotummyfuel/data.
+      - ${HOST_DATA_DIR:-./backend/data}:/app/data

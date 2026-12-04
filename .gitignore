@@ -9,9 +9,8 @@ backend/target/
 backend/*.log
 backend/src/main/resources/static/
 
-# H2 database files
-backend/data/*.mv.db
-backend/data/*.trace.db
+# H2 database files and backups are operational data, never source code.
+backend/data/
 
 # IDE
 .idea/

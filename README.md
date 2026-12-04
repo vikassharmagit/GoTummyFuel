@@ -147,6 +147,25 @@ The Docker configuration is in `docker-compose.yml`.
 | `MENU_TIME_ZONE` | `Asia/Kolkata` | Time zone used for day-wise menu availability. |
 | `CORS_ALLOWED_ORIGINS` | Localhost URLs | Allowed browser origins. |
 
+### Persistent Data
+
+Orders, bills, purchases, menu changes, tables, and users are stored in the H2 database file. The Docker service bind-mounts this data from outside the container image, so replacing an image or running `docker compose up --build` does not reset it.
+
+For local Docker use, data is stored in:
+
+```text
+backend/data/gotummyfueldb.mv.db
+```
+
+For an EC2 deployment, set a fixed host folder before starting the service:
+
+```bash
+export HOST_DATA_DIR=/opt/gotummyfuel/data
+docker compose up -d --build
+```
+
+Keep the same `HOST_DATA_DIR` value for every deploy. Do not delete that folder. Create an off-server backup before major updates.
+
 ### Use A Different Browser Port
 
 If port 8080 is already being used, edit `docker-compose.yml` and change:
@@ -201,14 +220,15 @@ When it is running in the background, use:
 docker compose down
 ```
 
-Your local data remains available the next time you start the application.
+Your local data remains available the next time you start the application. The host data folder is preserved even when containers are removed.
 
 ### Reset All Local Data
 
 > Warning: this permanently deletes local orders, menu changes, purchases, and table changes.
 
 ```powershell
-docker compose down -v
+docker compose down
+Remove-Item -LiteralPath .\backend\data -Recurse -Force
 docker compose up --build
 ```
 
