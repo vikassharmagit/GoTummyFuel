@@ -23,3 +23,6 @@ backend/data/
 
 # Private deployment keys
 *.pem
+
+# Operational backups can contain order history and user data.
+backups/
