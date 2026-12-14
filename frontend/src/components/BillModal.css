@@ -139,8 +139,8 @@
 }
 
 @media (max-width: 480px) {
-  .modal-overlay { padding: 12px; align-items: flex-end; }
-  .modal-box { max-height: calc(100vh - 24px); padding: 20px 16px; border-radius: 16px; }
+  .modal-overlay { padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); align-items: flex-end; }
+  .modal-box { max-height: calc(100dvh - 24px); padding: 20px 16px; border-radius: 16px; }
   .modal-header { margin-bottom: 16px; }
   .modal-header h2 { font-size: 1.25rem; }
   .bill-header-row, .bill-row { grid-template-columns: minmax(100px, 1fr) 32px 58px; padding: 10px; }

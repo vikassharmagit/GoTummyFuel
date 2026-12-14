@@ -9,6 +9,7 @@ public class SpaController {
     @GetMapping(value = {
             "/",
             "/login",
+            "/menu",
             "/menu-management",
             "/order/{tableNumber}",
             "/purchases",

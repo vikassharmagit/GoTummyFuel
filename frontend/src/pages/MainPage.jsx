@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import TableBlock from '../components/TableBlock';
+import TableQrModal from '../components/TableQrModal';
 import api from '../api/axios';
 import './MainPage.css';
 
@@ -14,6 +15,7 @@ export default function MainPage() {
   const [editingTable, setEditingTable] = useState(null);
   const [tableMessage, setTableMessage] = useState(null);
   const [savingTable, setSavingTable] = useState(false);
+  const [menuQrOpen, setMenuQrOpen] = useState(false);
   const { logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -160,6 +162,13 @@ export default function MainPage() {
           >
             Menu
           </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => setMenuQrOpen(true)}
+            id="menu-qr-btn"
+          >
+            Menu QR
+          </button>
           {user?.role === 'ADMIN' && (
             <button
               className="btn btn-primary btn-sm"
@@ -240,6 +249,8 @@ export default function MainPage() {
           </div>
         )}
       </main>
+
+      {menuQrOpen && <TableQrModal onClose={() => setMenuQrOpen(false)} />}
 
       <footer className="main-footer">
         <p>Auto-refreshes every 15s · {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>

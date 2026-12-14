@@ -90,6 +90,7 @@
 
 html {
   font-size: 16px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -97,6 +98,7 @@ body {
   background: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
+  min-height: 100dvh;
   background-image:
     radial-gradient(ellipse at 20% 20%, var(--body-gradient-1) 0%, transparent 50%),
     radial-gradient(ellipse at 80% 80%, var(--body-gradient-2) 0%, transparent 50%);
@@ -116,6 +118,7 @@ button {
   cursor: pointer;
   border: none;
   font-family: var(--font-body);
+  touch-action: manipulation;
 }
 
 input, select {
@@ -396,5 +399,9 @@ a {
   .btn-sm {
     min-height: 36px;
     padding: 6px 10px;
+  }
+  .theme-toggle {
+    width: 42px;
+    height: 42px;
   }
 }

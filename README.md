@@ -27,6 +27,7 @@ The application is designed to run locally using Docker Desktop, so a user does 
 - Floor view showing free and occupied tables.
 - Admin-only table management: add, rename, and remove unused tables.
 - Menu catalog with automatic item codes, categories, prices, active/inactive status, and day-wise availability.
+- A shared menu QR code that opens a public, read-only menu with only the items available today.
 - Manager and admin menu management.
 - Drag menu items into the Current Order panel; items stay visible in the menu.
 - Increase or decrease ordered item quantities with automatic line-total and bill-total updates.
@@ -121,6 +122,7 @@ Use the included demo accounts:
 
 1. Select **Menu** from the Floor View header to add, edit, activate, or deactivate items.
 2. Administrators can add a new table, rename a table, or remove an unused table directly from Floor View.
+3. Select **Menu QR** from the Floor View header, then choose **Print** to create one shared menu QR code for every table. Guests can scan it to see today's available menu and prices without signing in.
 
 ### Start It Again Later
 
@@ -146,6 +148,25 @@ The Docker configuration is in `docker-compose.yml`.
 | `JWT_SECRET` | Local development value | Secret used to sign logins. Change it before sharing or deploying the app. |
 | `MENU_TIME_ZONE` | `Asia/Kolkata` | Time zone used for day-wise menu availability. |
 | `CORS_ALLOWED_ORIGINS` | Localhost URLs | Allowed browser origins. |
+| `PUBLIC_MENU_URL` | The current application address | Optional public menu address encoded into the shared QR code. Use a CloudFront or custom-domain URL here so guests do not see the EC2 IP address. |
+
+### Hide The Server IP In The Menu QR
+
+The QR code must contain an address that guests can open. To avoid exposing the EC2 IP address, place the application behind a public hostname, such as an AWS CloudFront distribution URL, and set `PUBLIC_MENU_URL` to that hostname plus `/menu` before building the image.
+
+For example, create a `.env` file beside `docker-compose.yml` containing:
+
+```text
+PUBLIC_MENU_URL=https://d123example.cloudfront.net/menu
+```
+
+Then rebuild the application:
+
+```powershell
+docker compose up --build -d
+```
+
+The resulting QR encodes the CloudFront URL, never the EC2 IP. CloudFront can use its default `cloudfront.net` address, so purchasing a domain is optional.
 
 ### Persistent Data
 
@@ -233,6 +254,41 @@ docker compose up --build
 ```
 
 ## Deployment
+
+### GitHub Actions Continuous Deployment To EC2
+
+The repository includes `.github/workflows/deploy-ec2.yml`. A push to `main` that changes application, Docker, or deployment files runs frontend lint/build and backend tests, builds a Docker image tagged with the commit SHA, then deploys it to the EC2 instance over SSH. The instance keeps its H2 data in `/opt/gotummyfuel/data` and the workflow checks both `/menu` and `/api/public/menu` before reporting success. If either check fails, it restores the preceding container.
+
+Before the first push, add these **Actions secrets** in GitHub: **Settings > Secrets and variables > Actions**.
+
+| Secret | Value |
+| --- | --- |
+| `EC2_HOST` | Public IP address or DNS name of the EC2 instance. |
+| `EC2_USER` | SSH user, usually `ubuntu` for Ubuntu EC2 or `ec2-user` for Amazon Linux. |
+| `EC2_SSH_KEY` | Full contents of the private `.pem` SSH key. Do not commit this file. |
+| `EC2_KNOWN_HOSTS` | The verified SSH host-key entry for the EC2 instance. |
+| `JWT_SECRET` | The existing production JWT secret, or a new long random value. Changing it signs out existing staff sessions. |
+
+Add these optional **Actions variables** when applicable:
+
+| Variable | Value |
+| --- | --- |
+| `PUBLIC_MENU_URL` | Public QR destination such as `https://d123example.cloudfront.net/menu`. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins when the frontend and API use different origins. |
+
+Generate `EC2_KNOWN_HOSTS` only from a trusted workstation and verify the fingerprint shown by AWS before saving it:
+
+```bash
+ssh-keyscan -H YOUR_EC2_HOST
+```
+
+On the EC2 instance, Docker must be installed and the SSH user must be able to run Docker. Prepare the persistent data directory once:
+
+```bash
+sudo install -d -m 0750 -o "$USER" -g "$USER" /opt/gotummyfuel/data
+```
+
+For the first automated deployment, the existing application container must be named `gotummyfuel` or must not occupy port `8080`. This guard prevents the workflow from accidentally stopping an unrelated service.
 
 ### Build A Docker Image
 

@@ -10,8 +10,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 32px;
-  background: rgba(13, 13, 26, 0.95);
-  border-bottom: 1px solid rgba(255,255,255,0.07);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--glass-border);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   position: sticky;

@@ -48,10 +48,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers(
                         "/",
                         "/index.html",
                         "/login",
+                        "/menu",
+                        "/menu/**",
                         "/menu-management",
                         "/order/**",
                         "/purchases",

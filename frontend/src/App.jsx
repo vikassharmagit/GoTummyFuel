@@ -7,6 +7,7 @@ import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import PurchasePage from './pages/PurchasePage';
 import MenuManagementPage from './pages/MenuManagementPage';
+import PublicMenuPage from './pages/PublicMenuPage';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -28,6 +29,7 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<AdminLogin />} />
             <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+          <Route path="/menu" element={<PublicMenuPage />} />
             <Route
               path="/"
               element={

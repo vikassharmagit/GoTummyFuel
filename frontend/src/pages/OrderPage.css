@@ -1,5 +1,6 @@
 .order-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -56,6 +57,7 @@
   font-size: 1.3rem;
   font-weight: 700;
 }
+.mobile-order-nav { display: none; }
 
 /* ===== Layout ===== */
 .order-layout {
@@ -126,6 +128,7 @@
   transition: all 0.2s ease;
   text-align: center;
   user-select: none;
+  touch-action: manipulation;
 }
 .menu-item-card:hover {
   background: rgba(255,255,255,0.07);
@@ -365,6 +368,36 @@
   }
   .order-row { align-items: flex-start; gap: 12px; }
   .order-row-right { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .mobile-order-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+  }
+  .mobile-order-nav button {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .mobile-order-nav button:active { background: var(--bg-card-hover); }
+  .mobile-order-nav span {
+    display: inline-grid;
+    min-width: 18px;
+    height: 18px;
+    place-items: center;
+    margin-left: 3px;
+    border-radius: 50%;
+    background: var(--accent-amber);
+    color: #1c1608;
+    font-size: 0.7rem;
+  }
 }
 
 @media (max-width: 480px) {
@@ -390,6 +423,11 @@
   .order-header > .flex {
     margin-left: auto;
   }
+  .mobile-order-nav {
+    order: 4;
+    width: 100%;
+  }
+  .mobile-order-nav button { flex: 1; }
   .order-layout {
     padding: 10px;
     gap: 12px;
@@ -400,7 +438,7 @@
   }
   .order-panel {
     padding: 14px;
-    height: 520px;
+    height: min(540px, 72dvh);
   }
   .menu-grid {
     grid-auto-rows: 68px;
@@ -419,6 +457,12 @@
   .qty-controls {
     padding: 4px 8px;
   }
+  .qty-btn,
+  .order-quantity-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .order-quantity-value { width: 32px; }
   .add-item-bar {
     flex-direction: column;
     align-items: stretch;

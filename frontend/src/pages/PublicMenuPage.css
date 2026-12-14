@@ -1,0 +1,85 @@
+.public-menu-page {
+  min-height: 100vh;
+  padding: 34px 18px 48px;
+  background: #f6f4ef;
+  color: #1d2521;
+}
+
+.public-menu-header,
+.public-menu-content,
+.public-menu-state {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+
+.public-menu-header {
+  padding: 22px 0 28px;
+  border-bottom: 2px solid #d8d0c1;
+}
+
+.public-menu-header p {
+  color: #9b4b2c;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.public-menu-header h1 {
+  margin-top: 8px;
+  font-size: 2rem;
+  color: #213f36;
+}
+
+.public-menu-header span {
+  display: block;
+  margin-top: 8px;
+  color: #5f665f;
+  font-size: 0.92rem;
+}
+
+.public-menu-content { padding-top: 24px; }
+
+.public-menu-section + .public-menu-section { margin-top: 28px; }
+
+.public-menu-section h2 {
+  margin-bottom: 10px;
+  color: #9b4b2c;
+  font-size: 1.05rem;
+}
+
+.public-menu-list {
+  border-top: 1px solid #d8d0c1;
+}
+
+.public-menu-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: baseline;
+  padding: 15px 0;
+  border-bottom: 1px solid #d8d0c1;
+}
+
+.public-menu-item h3 {
+  color: #1d2521;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.public-menu-item span {
+  color: #213f36;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.public-menu-state {
+  padding-top: 56px;
+  text-align: center;
+  color: #5f665f;
+}
+
+@media (max-width: 480px) {
+  .public-menu-page { padding: 22px 16px 36px; }
+  .public-menu-header h1 { font-size: 1.7rem; }
+  .public-menu-item { gap: 12px; }
+}

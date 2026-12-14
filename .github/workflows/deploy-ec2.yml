@@ -1,0 +1,115 @@
+name: Build and Deploy to EC2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - docker-compose.yml
+      - backend/**
+      - frontend/**
+      - .github/scripts/deploy-ec2.sh
+      - .github/workflows/deploy-ec2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gotummyfuel-production
+  cancel-in-progress: false
+
+jobs:
+  verify-build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      IMAGE_NAME: gotummyfuel
+      IMAGE_TAG: ${{ github.sha }}
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USER: ${{ secrets.EC2_USER }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+      CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
+      PUBLIC_MENU_URL: ${{ vars.PUBLIC_MENU_URL }}
+
+    steps:
+      - name: Check out the committed source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Lint and build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Test the backend
+        working-directory: backend
+        run: mvn -B test
+
+      - name: Build the versioned Docker image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --build-arg "VITE_PUBLIC_MENU_URL=${PUBLIC_MENU_URL}" \
+            --tag "${IMAGE_NAME}:${IMAGE_TAG}" \
+            .
+          docker save "${IMAGE_NAME}:${IMAGE_TAG}" | gzip -1 > image.tar.gz
+
+      - name: Configure trusted SSH access
+        run: |
+          test -n "${EC2_HOST}"
+          test -n "${EC2_USER}"
+          test -n "${JWT_SECRET}"
+          test -n "${EC2_KNOWN_HOSTS}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${EC2_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Create an isolated deployment directory
+        run: |
+          remote() { command ssh "$@"; }
+          REMOTE_HOME="$(remote "${EC2_USER}@${EC2_HOST}" pwd)"
+          REMOTE_RELEASE_DIR="${REMOTE_HOME}/.gotummyfuel-deploy/${GITHUB_SHA}"
+          remote "${EC2_USER}@${EC2_HOST}" mkdir -p "${REMOTE_RELEASE_DIR}"
+          remote "${EC2_USER}@${EC2_HOST}" chmod 700 "${REMOTE_RELEASE_DIR}"
+
+      - name: Upload the Docker image and deployment script
+        run: |
+          remote() { command ssh "$@"; }
+          REMOTE_HOME="$(remote "${EC2_USER}@${EC2_HOST}" pwd)"
+          REMOTE_RELEASE_DIR="${REMOTE_HOME}/.gotummyfuel-deploy/${GITHUB_SHA}"
+          printf 'JWT_SECRET=%q\nCORS_ALLOWED_ORIGINS=%q\n' "${JWT_SECRET}" "${CORS_ALLOWED_ORIGINS}" > deploy.env
+          chmod 600 deploy.env
+          scp image.tar.gz deploy.env \
+            "${EC2_USER}@${EC2_HOST}:${REMOTE_RELEASE_DIR}/"
+          scp .github/scripts/deploy-ec2.sh \
+            "${EC2_USER}@${EC2_HOST}:${REMOTE_RELEASE_DIR}/deploy-ec2.sh"
+
+      - name: Deploy and run remote sanity checks
+        run: |
+          remote() { command ssh "$@"; }
+          REMOTE_HOME="$(remote "${EC2_USER}@${EC2_HOST}" pwd)"
+          REMOTE_RELEASE_DIR="${REMOTE_HOME}/.gotummyfuel-deploy/${GITHUB_SHA}"
+          remote "${EC2_USER}@${EC2_HOST}" chmod 700 "${REMOTE_RELEASE_DIR}/deploy-ec2.sh"
+          remote "${EC2_USER}@${EC2_HOST}" \
+            "${REMOTE_RELEASE_DIR}/deploy-ec2.sh" \
+            "${IMAGE_NAME}:${IMAGE_TAG}" \
+            "${REMOTE_RELEASE_DIR}"

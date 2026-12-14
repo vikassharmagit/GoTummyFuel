@@ -24,9 +24,9 @@ export default function AdminLogin() {
     }
   }, [isAuthenticated, user, navigate]);
 
-  const handleQuickFill = (user, pass) => {
+  const handleQuickFill = (user) => {
     setUsername(user);
-    setPassword(pass);
+    setPassword('');
     setError(null);
   };
 
@@ -72,7 +72,7 @@ export default function AdminLogin() {
             <button
               type="button"
               className="preset-chip"
-              onClick={() => handleQuickFill('manager', 'manager123')}
+              onClick={() => handleQuickFill('manager')}
               id="quick-fill-manager"
             >
               👔 Manager (Floor View)
@@ -80,7 +80,7 @@ export default function AdminLogin() {
             <button
               type="button"
               className="preset-chip"
-              onClick={() => handleQuickFill('admin', 'admin123')}
+              onClick={() => handleQuickFill('admin')}
               id="quick-fill-admin"
             >
               🔐 Admin (Dashboard)

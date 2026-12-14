@@ -181,6 +181,10 @@ export default function OrderPage() {
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const scrollToPanel = (panelId) => {
+    document.getElementById(panelId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="order-page">
       {/* Toast */}
@@ -198,6 +202,12 @@ export default function OrderPage() {
         <div className="order-header-title">
           <h1>{tableLabel}</h1>
           <span className="badge badge-amber">{orders.length} items</span>
+        </div>
+        <div className="mobile-order-nav" aria-label="Order sections">
+          <button type="button" onClick={() => scrollToPanel('menu-panel')}>Menu</button>
+          <button type="button" onClick={() => scrollToPanel('order-panel')}>
+            Order <span>{orders.length}</span>
+          </button>
         </div>
         <div className="flex items-center gap-1">
           <button

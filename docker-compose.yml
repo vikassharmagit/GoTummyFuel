@@ -4,6 +4,7 @@ services:
       context: .
       args:
         VITE_API_BASE_URL: /api
+        VITE_PUBLIC_MENU_URL: ${PUBLIC_MENU_URL:-}
     image: gotummyfuel:local
     ports:
       - "8080:8080"

@@ -55,14 +55,14 @@ public class DataInitializer implements CommandLineRunner {
         // Upsert admin user and reset the demo password.
         User admin = userRepository.findByUsername("admin").orElse(new User());
         admin.setUsername("admin");
-        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setPassword(passwordEncoder.encode("admn@2026"));
         admin.setRole("ADMIN");
         userRepository.save(admin);
 
         // Upsert manager user and reset the demo password.
         User manager = userRepository.findByUsername("manager").orElse(new User());
         manager.setUsername("manager");
-        manager.setPassword(passwordEncoder.encode("manager123"));
+        manager.setPassword(passwordEncoder.encode("mngr@2026"));
         manager.setRole("MANAGER");
         userRepository.save(manager);
     }
