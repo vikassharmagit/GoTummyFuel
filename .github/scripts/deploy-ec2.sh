@@ -48,6 +48,12 @@ fi
 docker image inspect "${image_name}" >/dev/null
 
 port_owner="$(docker ps --filter "publish=8080" --format '{{.Names}}')"
+if [[ "${port_owner}" == "facade-pos" ]] && ! docker container inspect "${container_name}" >/dev/null 2>&1; then
+  echo "Migrating the existing facade-pos container to the managed ${container_name} name."
+  docker rename facade-pos "${container_name}"
+  port_owner="${container_name}"
+fi
+
 if [[ -n "${port_owner}" && "${port_owner}" != "${container_name}" ]]; then
   echo "Port 8080 is currently owned by ${port_owner}. Rename or stop that container before enabling this workflow."
   exit 1

@@ -288,7 +288,7 @@ On the EC2 instance, Docker must be installed and the SSH user must be able to r
 sudo install -d -m 0750 -o "$USER" -g "$USER" /opt/gotummyfuel/data
 ```
 
-For the first automated deployment, the existing application container must be named `gotummyfuel` or must not occupy port `8080`. This guard prevents the workflow from accidentally stopping an unrelated service.
+For the first automated deployment, an existing `facade-pos` container is safely migrated to the managed `gotummyfuel` name. Any other container occupying port `8080` stops the workflow rather than risking an unrelated service.
 
 ### Build A Docker Image
 
