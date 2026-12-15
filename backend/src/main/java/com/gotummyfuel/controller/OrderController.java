@@ -35,6 +35,11 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOpenOrdersForTable(tableNumber));
     }
 
+    @GetMapping("/table/{tableNumber}/history")
+    public ResponseEntity<List<Order>> getPaidOrderHistory(@PathVariable Integer tableNumber) {
+        return ResponseEntity.ok(orderService.getPaidOrdersForTable(tableNumber));
+    }
+
     @GetMapping("/table/{tableNumber}/bill")
     public ResponseEntity<Map<String, Object>> getBill(@PathVariable Integer tableNumber) {
         List<Order> orders = orderService.getOpenOrdersForTable(tableNumber);
@@ -49,12 +54,23 @@ public class OrderController {
     }
 
     @PostMapping("/table/{tableNumber}/pay")
-    public ResponseEntity<Map<String, String>> payTable(@PathVariable Integer tableNumber) {
-        orderService.payTable(tableNumber);
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "Table " + tableNumber + " paid successfully");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<List<Order>> payTable(
+            @PathVariable Integer tableNumber,
+            @RequestBody PayTableRequest request
+    ) {
+        return ResponseEntity.ok(orderService.payTable(
+                tableNumber,
+                request.paymentMethod(),
+                request.customerName(),
+                request.customerMobile()
+        ));
     }
+
+    public record PayTableRequest(
+            Order.PaymentMethod paymentMethod,
+            String customerName,
+            String customerMobile
+    ) {}
 
     @DeleteMapping("/{orderId}")
     public ResponseEntity<Map<String, String>> deleteOrder(@PathVariable Long orderId) {

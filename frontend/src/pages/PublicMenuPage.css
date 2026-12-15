@@ -66,6 +66,12 @@
   overflow-wrap: anywhere;
 }
 
+.public-menu-item-details p {
+  margin-top: 4px;
+  color: #5f665f;
+  font-size: 0.82rem;
+}
+
 .public-menu-item span {
   color: #213f36;
   font-weight: 800;

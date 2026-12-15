@@ -16,11 +16,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 — clear token and redirect
+// Only clear an established session when a request carrying its token is rejected.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const headers = error.config?.headers;
+    const sentToken = headers?.Authorization || headers?.get?.('Authorization');
+    if (error.response?.status === 401 && sentToken) {
       localStorage.removeItem('gtf_token');
       localStorage.removeItem('gtf_user');
       window.location.href = '/';

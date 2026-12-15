@@ -8,6 +8,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import PurchasePage from './pages/PurchasePage';
 import MenuManagementPage from './pages/MenuManagementPage';
 import PublicMenuPage from './pages/PublicMenuPage';
+import DailyClosingPage from './pages/DailyClosingPage';
 
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
@@ -59,6 +60,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <MenuManagementPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/daily-closing"
+              element={
+                <RequireAuth>
+                  <DailyClosingPage />
                 </RequireAuth>
               }
             />

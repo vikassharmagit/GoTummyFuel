@@ -1,0 +1,38 @@
+.daily-closing-page { min-height: 100vh; background: var(--bg-primary); color: var(--text-primary); }
+.daily-closing-header { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 22px 32px; border-bottom: 1px solid var(--glass-border); background: var(--bg-card); }
+.daily-closing-header h1 { margin: 10px 0 4px; font-size: 1.55rem; }
+.daily-closing-header p, .closing-status-line p { margin: 0; color: var(--text-muted); font-size: .9rem; }
+.daily-closing-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.daily-closing-actions label, .refund-form label { display: grid; gap: 5px; color: var(--text-secondary); font-size: .8rem; font-weight: 600; }
+.daily-closing-actions .input { min-height: 38px; }
+.daily-closing-content { width: min(100%, 1440px); margin: 0 auto; padding: 24px 32px 48px; }
+.closing-status-line { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.closing-status-line h2 { margin: 0 0 5px; font-size: 1.15rem; }
+.closing-state { border: 1px solid var(--accent-amber); color: var(--accent-amber); padding: 5px 10px; font-size: .8rem; font-weight: 700; }
+.closing-state.is-closed { border-color: var(--accent-green); color: var(--accent-green); }
+.closing-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--glass-border); background: var(--glass-border); margin-bottom: 24px; }
+.closing-total { min-height: 88px; display: grid; align-content: center; gap: 8px; padding: 14px 18px; background: var(--bg-card); }
+.closing-total span { color: var(--text-muted); font-size: .82rem; }
+.closing-total strong { font-size: 1.18rem; }
+.closing-total .closing-refunds { color: var(--accent-red); }
+.closing-total.net-total { background: color-mix(in srgb, var(--accent-green) 9%, var(--bg-card)); }
+.closing-note { margin: -8px 0 22px; color: var(--text-muted); font-size: .84rem; }
+.closing-section { margin-top: 24px; }
+.closing-section-heading { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.closing-section-heading h2 { margin: 0; font-size: 1rem; }
+.closing-section-heading span { color: var(--text-muted); font-size: .8rem; }
+.closing-table-wrap { overflow: auto; border: 1px solid var(--glass-border); background: var(--bg-card); }
+.closing-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.closing-table th, .closing-table td { padding: 11px 12px; border-bottom: 1px solid var(--glass-border); text-align: left; white-space: nowrap; }
+.closing-table th { color: var(--text-muted); font-weight: 600; }
+.closing-table tr:last-child td { border-bottom: 0; }
+.closing-empty { color: var(--text-muted); padding: 16px 0; }
+.closing-message { padding: 10px 12px; margin: 0 0 16px; border-left: 3px solid currentColor; background: var(--bg-card); }
+.closing-message.success { color: var(--accent-green); }.closing-message.error { color: var(--accent-red); }
+.refund-form { display: grid; grid-template-columns: minmax(180px, 1fr) 180px minmax(180px, 1fr) auto; align-items: end; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--glass-border); }
+.refund-form h2 { margin: 0 0 4px; font-size: .95rem; }.refund-form p { margin: 0; color: var(--text-muted); font-size: .8rem; }
+.refund-actions { display: flex; gap: 8px; }
+.refund-disclaimer { grid-column: 1 / -1; }
+@media (max-width: 900px) { .closing-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }.refund-form { grid-template-columns: 1fr 1fr; }.refund-form > div:first-child { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .daily-closing-header { display: grid; padding: 18px 16px; }.daily-closing-actions { align-items: end; }.daily-closing-actions label { flex: 1 1 100%; }.daily-closing-content { padding: 18px 16px 36px; }.closing-total { min-height: 76px; padding: 12px; }.closing-total strong { font-size: 1rem; }.closing-status-line { align-items: flex-start; }.refund-form { grid-template-columns: 1fr; }.refund-form > div:first-child, .refund-disclaimer { grid-column: auto; } }
+@media print { .no-print { display: none !important; }.daily-closing-page { background: #fff; color: #111; }.daily-closing-content { width: 100%; padding: 0; }.closing-totals, .closing-table-wrap { background: #fff; border-color: #aaa; }.closing-total { background: #fff !important; }.closing-table th, .closing-table td { border-color: #ccc; } }

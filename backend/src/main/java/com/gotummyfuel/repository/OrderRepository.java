@@ -15,6 +15,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     boolean existsByTableNumber(Integer tableNumber);
     boolean existsByTableNumberAndStatus(Integer tableNumber, Order.OrderStatus status);
 
+    List<Order> findByStatusAndPaidAtBetween(Order.OrderStatus status, LocalDateTime start, LocalDateTime end);
+
     @Query("SELECT o FROM Order o WHERE o.timestamp >= :startOfDay AND o.timestamp <= :endOfDay")
     List<Order> findOrdersBetween(LocalDateTime startOfDay, LocalDateTime endOfDay);
 }

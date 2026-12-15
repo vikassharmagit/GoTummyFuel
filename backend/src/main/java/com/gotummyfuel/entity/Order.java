@@ -37,6 +37,25 @@ public class Order {
     @Column(nullable = false)
     private LocalDateTime timestamp = LocalDateTime.now();
 
+    private LocalDateTime paidAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private PaymentMethod paymentMethod;
+
+    @Column(length = 36)
+    private String paymentReference;
+
+    @Column(length = 100)
+    private String customerName;
+
+    @Column(length = 20)
+    private String customerMobile;
+
+    public enum PaymentMethod {
+        CASH, UPI, CARD
+    }
+
     public enum OrderStatus {
         OPEN, PAID
     }

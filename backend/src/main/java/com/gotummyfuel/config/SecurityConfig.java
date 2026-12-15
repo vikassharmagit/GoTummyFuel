@@ -56,6 +56,7 @@ public class SecurityConfig {
                         "/menu",
                         "/menu/**",
                         "/menu-management",
+                        "/daily-closing",
                         "/order/**",
                         "/purchases",
                         "/admin/dashboard",
@@ -67,6 +68,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/tables/**").hasRole("ADMIN")
                 .requestMatchers("/api/tables/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/menu/**").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers("/api/closing/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/orders/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/purchases/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

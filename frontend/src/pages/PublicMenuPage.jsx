@@ -49,7 +49,10 @@ export default function PublicMenuPage() {
               <div className="public-menu-list">
                 {categoryItems.map((item) => (
                   <article className="public-menu-item" key={item.id}>
-                    <h3>{item.name}</h3>
+                    <div className="public-menu-item-details">
+                      <h3>{item.name}</h3>
+                      {item.calories != null && <p>{item.calories} kcal</p>}
+                    </div>
                     <span>Rs. {Number(item.price).toFixed(2)}</span>
                   </article>
                 ))}

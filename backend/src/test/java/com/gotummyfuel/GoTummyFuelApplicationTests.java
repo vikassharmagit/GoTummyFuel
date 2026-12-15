@@ -1,6 +1,15 @@
 package com.gotummyfuel;
 
+import com.gotummyfuel.dto.MenuItemRequest;
+import com.gotummyfuel.dto.RefundRequest;
+import com.gotummyfuel.entity.MenuItem;
+import com.gotummyfuel.entity.Order;
+import com.gotummyfuel.repository.MenuItemRepository;
+import com.gotummyfuel.repository.OrderRepository;
 import com.gotummyfuel.repository.UserRepository;
+import com.gotummyfuel.service.DailyClosingService;
+import com.gotummyfuel.service.MenuItemService;
+import com.gotummyfuel.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,8 +19,15 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.EnumSet;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -30,6 +46,21 @@ class GoTummyFuelApplicationTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private MenuItemService menuItemService;
+
+    @Autowired
+    private MenuItemRepository menuItemRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private DailyClosingService dailyClosingService;
+
+    @Autowired
+    private OrderService orderService;
+
     @Test
     void contextLoads() {
     }
@@ -38,6 +69,71 @@ class GoTummyFuelApplicationTests {
     void publicMenuIsAvailableWithoutStaffLogin() throws Exception {
         mockMvc.perform(get("/api/public/menu"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void manuallyEnteredCaloriesAreIncludedInPublicMenu() throws Exception {
+        menuItemService.create(new MenuItemRequest(
+                "Calories Test Item",
+                "Test",
+                new BigDecimal("42.00"),
+                315,
+                EnumSet.allOf(DayOfWeek.class),
+                true
+        ));
+
+        mockMvc.perform(get("/api/public/menu"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$[*].name", hasItem("Calories Test Item")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$[*].calories", hasItem(315)));
+    }
+
+    @Test
+    void dailyClosingTotalsPaymentsRefundsAndCanBeReopened() {
+        MenuItem item = new MenuItem();
+        item.setItemCode("CLOSE-TEST");
+        item.setName("Closing Test Item");
+        item.setCategory("Test");
+        item.setPrice(new BigDecimal("12.00"));
+        item.setAvailableDays(EnumSet.allOf(DayOfWeek.class));
+        item.setActive(true);
+        item = menuItemRepository.save(item);
+
+        LocalDateTime paidAt = LocalDateTime.now();
+        Order order = new Order();
+        order.setTableNumber(1);
+        order.setMenuItem(item);
+        order.setQuantity(2);
+        order.setPriceAtOrder(new BigDecimal("12.00"));
+        order.setStatus(Order.OrderStatus.PAID);
+        order.setPaidAt(paidAt);
+        order.setPaymentMethod(Order.PaymentMethod.UPI);
+        order.setPaymentReference("history-test-payment");
+        order.setCustomerName("Test Customer");
+        order.setCustomerMobile("9876543210");
+        order.setTimestamp(paidAt);
+        order = orderRepository.save(order);
+
+        var paidHistory = orderService.getPaidOrdersForTable(1);
+        assertThat(paidHistory).extracting(Order::getPaymentReference).contains("history-test-payment");
+        assertThat(paidHistory).extracting(Order::getCustomerName).contains("Test Customer");
+        assertThat(paidHistory).extracting(Order::getCustomerMobile).contains("9876543210");
+
+        LocalDate businessDate = LocalDate.now();
+        var report = dailyClosingService.getReport(businessDate);
+        assertThat(report.upiSales()).isEqualByComparingTo("24.00");
+        assertThat(report.grossSales()).isEqualByComparingTo("24.00");
+
+        report = dailyClosingService.recordRefund(order.getId(), new RefundRequest(new BigDecimal("5.00"), "Test refund"), "manager");
+        assertThat(report.refunds()).isEqualByComparingTo("5.00");
+        assertThat(report.netSales()).isEqualByComparingTo("19.00");
+
+        report = dailyClosingService.closeDay(businessDate, "manager");
+        assertThat(report.closed()).isTrue();
+        report = dailyClosingService.reopenDay(businessDate, "manager");
+        assertThat(report.closed()).isFalse();
     }
 
     @Test

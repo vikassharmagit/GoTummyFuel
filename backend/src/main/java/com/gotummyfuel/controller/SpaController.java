@@ -11,6 +11,7 @@ public class SpaController {
             "/login",
             "/menu",
             "/menu-management",
+            "/daily-closing",
             "/order/{tableNumber}",
             "/purchases",
             "/admin/dashboard"

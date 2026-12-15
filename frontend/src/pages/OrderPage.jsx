@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
 import BillModal from '../components/BillModal';
@@ -8,23 +8,46 @@ import './OrderPage.css';
 export default function OrderPage() {
   const { tableNumber } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const tableNum = parseInt(tableNumber);
 
   const [tableLabel, setTableLabel] = useState(tableNum === 0 ? '🛵 Takeaway' : `🪑 Table ${tableNum}`);
   const [menuItems, setMenuItems] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [paidOrderHistory, setPaidOrderHistory] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
   const [showBill, setShowBill] = useState(false);
+  const [billReadOnly, setBillReadOnly] = useState(false);
   const [billData, setBillData] = useState(null);
   const [paying, setPaying] = useState(false);
   const [toast, setToast] = useState(null);
   const [addingItem, setAddingItem] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [draggingOverOrder, setDraggingOverOrder] = useState(false);
+  const [draggingOverAdd, setDraggingOverAdd] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const billHistory = useMemo(() => {
+    const groups = new Map();
+    paidOrderHistory.forEach((order) => {
+      const key = order.paymentReference || `legacy-${order.paidAt || order.timestamp || order.id}`;
+      const group = groups.get(key) || {
+        key,
+        orders: [],
+        paidAt: order.paidAt || order.timestamp,
+        paymentMethod: order.paymentMethod,
+      };
+      group.orders.push(order);
+      groups.set(key, group);
+    });
+    return [...groups.values()].map((group) => ({
+      ...group,
+      total: group.orders.reduce((sum, order) => sum + Number(order.priceAtOrder) * Number(order.quantity), 0),
+    }));
+  }, [paidOrderHistory]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -40,6 +63,15 @@ export default function OrderPage() {
     }
   }, [tableNum]);
 
+  const fetchPaidOrderHistory = useCallback(async () => {
+    try {
+      const response = await api.get(`/orders/table/${tableNum}/history`);
+      setPaidOrderHistory(response.data);
+    } catch (error) {
+      console.error('Failed to fetch paid order history', error);
+    }
+  }, [tableNum]);
+
   useEffect(() => {
     const fetchMenu = async () => {
       try {
@@ -52,7 +84,8 @@ export default function OrderPage() {
     };
     fetchMenu();
     fetchOrders();
-  }, [fetchOrders]);
+    fetchPaidOrderHistory();
+  }, [fetchOrders, fetchPaidOrderHistory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +124,11 @@ export default function OrderPage() {
       const item = menuItems.find(m => m.id === menuItemId);
       showToast(`Added ${itemQuantity}× ${item?.name}`);
     } catch (err) {
-      showToast('Failed to add item', 'error');
+      const status = err.response?.status;
+      const message = status === 401
+        ? 'Your session has expired. Sign in again, then retry adding the item.'
+        : err.response?.data?.message || 'Could not add item. Please try again.';
+      showToast(message, 'error');
     } finally {
       setAddingItem(false);
     }
@@ -103,7 +140,9 @@ export default function OrderPage() {
   };
 
   const handleDragStart = (event, item) => {
-    event.dataTransfer.setData('text/plain', String(item.id));
+    const itemId = String(item.id);
+    event.dataTransfer.setData('application/x-facade-menu-item', itemId);
+    event.dataTransfer.setData('text/plain', itemId);
     event.dataTransfer.effectAllowed = 'copy';
     setSelectedItem(item.id);
   };
@@ -111,7 +150,10 @@ export default function OrderPage() {
   const handleDropOnOrder = async (event) => {
     event.preventDefault();
     setDraggingOverOrder(false);
-    const menuItemId = Number(event.dataTransfer.getData('text/plain'));
+    const menuItemId = Number(
+      event.dataTransfer.getData('application/x-facade-menu-item')
+      || event.dataTransfer.getData('text/plain')
+    );
     if (Number.isInteger(menuItemId) && menuItemId > 0) {
       await addMenuItem(menuItemId);
     }
@@ -150,6 +192,7 @@ export default function OrderPage() {
     try {
       const res = await api.get(`/orders/table/${tableNum}/bill`);
       setBillData(res.data);
+      setBillReadOnly(false);
       setShowBill(true);
     } catch (err) {
       showToast('Failed to generate bill', 'error');
@@ -158,10 +201,17 @@ export default function OrderPage() {
     }
   };
 
-  const handlePay = async () => {
+  const handleReprintBill = (bill) => {
+    setBillData({ orders: bill.orders, total: bill.total, tableNumber: tableNum });
+    setBillReadOnly(true);
+    setShowBill(true);
+  };
+
+  const handlePay = async (paymentMethod, customerName, customerMobile) => {
     setPaying(true);
     try {
-      await api.post(`/orders/table/${tableNum}/pay`);
+      await api.post(`/orders/table/${tableNum}/pay`, { paymentMethod, customerName, customerMobile });
+      await fetchPaidOrderHistory();
       setShowBill(false);
       showToast('Payment successful! Table is now free. ✅');
       setTimeout(() => navigate('/'), 1500);
@@ -226,8 +276,26 @@ export default function OrderPage() {
           >
             {loading ? '⏳' : '🧾'} Generate Bill
           </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => document.getElementById('bill-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            disabled={billHistory.length === 0}
+            title={billHistory.length === 0 ? 'No paid bills for this table yet' : 'View previous bills'}
+          >
+            Past Bills{billHistory.length > 0 ? ` (${billHistory.length})` : ''}
+          </button>
         </div>
       </header>
+
+      {location.state?.editBill && (
+        <div className="bill-correction-notice" role="status">
+          <strong>Back to {tableLabel} order</strong>
+          <span>The paid bill remains unchanged. Add or correct items in the current order and collect payment separately.</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => navigate(location.pathname, { replace: true, state: null })}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="order-layout">
         {/* Left: Menu */}
@@ -251,6 +319,7 @@ export default function OrderPage() {
                 className={`menu-item-card ${selectedItem === item.id ? 'selected' : ''}`}
                 onClick={() => setSelectedItem(item.id)}
                 onDragStart={(event) => handleDragStart(event, item)}
+                onDragEnd={() => setDraggingOverOrder(false)}
                 draggable
                 id={`menu-item-${item.id}`}
                 title="Drag to Current Order or select to add"
@@ -276,9 +345,12 @@ export default function OrderPage() {
               >+</button>
             </div>
             <button
-              className="btn btn-primary flex-1"
+              className={`btn btn-primary flex-1 ${draggingOverAdd ? 'add-item-drop-active' : ''}`}
               onClick={handleAddItem}
               disabled={!selectedItem || addingItem}
+              onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDraggingOverAdd(true); }}
+              onDragLeave={() => setDraggingOverAdd(false)}
+              onDrop={(event) => { setDraggingOverAdd(false); handleDropOnOrder(event); }}
               id="add-item-btn"
             >
               {addingItem ? '⏳ Adding...' : '+ Add to Order'}
@@ -368,6 +440,43 @@ export default function OrderPage() {
         </div>
       </div>
 
+      <section className="bill-history" id="bill-history" aria-label="Previous bills">
+        <div className="bill-history-heading">
+          <div>
+            <h2>Previous Bills</h2>
+            <p>Reopen and print a bill from this table’s payment history.</p>
+          </div>
+          <span>{billHistory.length} bills</span>
+        </div>
+        {billHistory.length === 0 ? (
+          <p className="bill-history-empty">No paid bills for this table yet.</p>
+        ) : (
+          <div className="bill-history-list">
+            {billHistory.map((bill) => (
+              <article className="bill-history-row" key={bill.key}>
+                <div className="bill-history-info">
+                  <strong>{bill.paidAt ? new Date(bill.paidAt).toLocaleString('en-IN') : 'Previous payment'}</strong>
+                  <span>{bill.paymentMethod || 'Payment method not recorded'} · {bill.orders.length} items</span>
+                </div>
+                <strong className="bill-history-total">₹{bill.total.toFixed(2)}</strong>
+                <div className="bill-history-actions">
+                  <button className="btn btn-ghost btn-sm" onClick={() => handleReprintBill(bill)}>
+                    View / Print
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => navigate(`/order/${tableNum}`, { state: { editBill: { total: bill.total, paidAt: bill.paidAt } } })}
+                    title="Return to this table's order to add or correct items"
+                  >
+                    Edit Items
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Bill Modal */}
       {showBill && (
         <BillModal
@@ -376,6 +485,7 @@ export default function OrderPage() {
           onClose={() => setShowBill(false)}
           onPay={handlePay}
           paying={paying}
+          readOnly={billReadOnly}
         />
       )}
     </div>

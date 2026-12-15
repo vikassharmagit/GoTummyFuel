@@ -80,6 +80,9 @@ export default function AdminDashboard() {
           >
             🛒 Purchases
           </button>
+          <button className="btn btn-ghost btn-sm" onClick={() => navigate('/daily-closing')}>
+            Daily Closing
+          </button>
           <button
             className="btn btn-danger btn-sm"
             onClick={handleLogout}

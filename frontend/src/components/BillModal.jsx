@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import './BillModal.css';
 
 const escapeHtml = (value) => String(value ?? '')
@@ -8,8 +8,18 @@ const escapeHtml = (value) => String(value ?? '')
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#039;');
 
-export default function BillModal({ billData, tableLabel, onClose, onPay, paying }) {
+export default function BillModal({ billData, tableLabel, onClose, onPay, paying, readOnly = false }) {
   const { orders = [], total = 0 } = billData || {};
+  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [customerName, setCustomerName] = useState('');
+  const [customerMobile, setCustomerMobile] = useState('');
+  const receiptMethod = orders.find((order) => order.paymentMethod)?.paymentMethod || paymentMethod;
+  const savedCustomerName = orders.find((order) => order.customerName)?.customerName || '';
+  const savedCustomerMobile = orders.find((order) => order.customerMobile)?.customerMobile || '';
+  const receiptName = readOnly ? savedCustomerName : customerName.trim();
+  const receiptMobile = readOnly ? savedCustomerMobile : customerMobile.trim();
+  const methodLabels = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card' };
+  const receiptMethodLabel = methodLabels[receiptMethod] || 'Not recorded';
 
   const handlePrint = () => {
     const receiptWindow = window.open('', '_blank', 'width=480,height=720');
@@ -26,6 +36,10 @@ export default function BillModal({ billData, tableLabel, onClose, onPay, paying
           <td>Rs. ${(price * quantity).toFixed(2)}</td>
         </tr>`;
     }).join('');
+    const customerLines = [
+      receiptName ? `Hello, ${escapeHtml(receiptName)}` : '',
+      receiptMobile ? `Mob: ${escapeHtml(receiptMobile)}` : '',
+    ].filter(Boolean).join('<br />');
 
     receiptWindow.document.write(`<!doctype html>
       <html lang="en">
@@ -49,7 +63,7 @@ export default function BillModal({ billData, tableLabel, onClose, onPay, paying
         <body>
           <main class="receipt">
             <h1>FACADE - Cafe &amp; More</h1>
-            <p class="meta">Bill for ${escapeHtml(tableLabel)}<br />Printed ${escapeHtml(new Date().toLocaleString('en-IN'))}</p>
+            <p class="meta">${customerLines ? `${customerLines}<br />` : ''}Bill for ${escapeHtml(tableLabel)}<br />Payment: ${escapeHtml(receiptMethodLabel)}<br />Printed ${escapeHtml(new Date().toLocaleString('en-IN'))}</p>
             <table>
               <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
               <tbody>${orderRows}</tbody>
@@ -107,6 +121,56 @@ export default function BillModal({ billData, tableLabel, onClose, onPay, paying
           <span className="bill-grand-total">₹{Number(total).toFixed(2)}</span>
         </div>
 
+        {readOnly ? (
+          (savedCustomerName || savedCustomerMobile) && (
+            <div className="bill-customer-receipt">
+              {savedCustomerName && <strong>Hello, {savedCustomerName}</strong>}
+              {savedCustomerMobile && <span>Mob: {savedCustomerMobile}</span>}
+            </div>
+          )
+        ) : (
+          <div className="bill-customer-fields">
+            <label>
+              <span className="bill-customer-label">Customer name <em>Optional</em></span>
+              <input
+                className="bill-customer-input"
+                type="text"
+                value={customerName}
+                onChange={(event) => setCustomerName(event.target.value)}
+                maxLength={100}
+                autoComplete="name"
+                placeholder="Name for the bill"
+              />
+            </label>
+            <label>
+              <span className="bill-customer-label">Mobile number <em>Optional</em></span>
+              <input
+                className="bill-customer-input"
+                type="tel"
+                value={customerMobile}
+                onChange={(event) => setCustomerMobile(event.target.value)}
+                maxLength={20}
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="Mobile number"
+              />
+            </label>
+          </div>
+        )}
+
+        {readOnly ? (
+          <p className="bill-history-payment">Paid via <strong>{receiptMethodLabel}</strong></p>
+        ) : (
+          <label className="bill-payment-method">
+            Payment method
+            <select className="bill-payment-select" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+              <option value="CASH">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="CARD">Card</option>
+            </select>
+          </label>
+        )}
+
         <div className="modal-actions">
           <button className="btn btn-ghost" onClick={onClose} id="bill-cancel-btn">Cancel</button>
           <button
@@ -117,14 +181,16 @@ export default function BillModal({ billData, tableLabel, onClose, onPay, paying
           >
             🖨️ Print
           </button>
-          <button
-            className="btn btn-success btn-lg"
-            onClick={onPay}
-            disabled={paying || orders.length === 0}
-            id="bill-pay-btn"
-          >
-            {paying ? '⏳ Processing...' : '✅ Confirm Payment'}
-          </button>
+          {!readOnly && (
+            <button
+              className="btn btn-success btn-lg"
+              onClick={() => onPay(paymentMethod, customerName, customerMobile)}
+              disabled={paying || orders.length === 0}
+              id="bill-pay-btn"
+            >
+              {paying ? '⏳ Processing...' : '✅ Confirm Payment'}
+            </button>
+          )}
         </div>
       </div>
     </div>

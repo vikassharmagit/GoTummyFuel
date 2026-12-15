@@ -63,12 +63,16 @@ public class MenuItemService {
         if (price == null || price.signum() < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Price must be zero or greater");
         }
+        if (request.calories() != null && request.calories() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Calories must be zero or greater");
+        }
         if (request.availableDays() == null || request.availableDays().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at least one available day");
         }
         item.setName(required(request.name(), "Item name is required"));
         item.setCategory(required(request.category(), "Category is required"));
         item.setPrice(price);
+        item.setCalories(request.calories());
         item.setAvailableDays(EnumSet.copyOf(request.availableDays()));
         item.setActive(request.active() == null || request.active());
     }

@@ -164,6 +164,13 @@ export default function MainPage() {
           </button>
           <button
             className="btn btn-ghost btn-sm"
+            onClick={() => navigate('/daily-closing')}
+            id="daily-closing-btn"
+          >
+            Daily Closing
+          </button>
+          <button
+            className="btn btn-ghost btn-sm"
             onClick={() => setMenuQrOpen(true)}
             id="menu-qr-btn"
           >

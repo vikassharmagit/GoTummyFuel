@@ -29,6 +29,9 @@ public class MenuItem {
     private BigDecimal price;
 
     @Column
+    private Integer calories;
+
+    @Column
     private String category = "General";
 
     @ElementCollection(fetch = FetchType.EAGER, targetClass = DayOfWeek.class)

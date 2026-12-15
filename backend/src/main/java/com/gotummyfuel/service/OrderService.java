@@ -6,6 +6,7 @@ import com.gotummyfuel.entity.MenuItem;
 import com.gotummyfuel.entity.Order;
 import com.gotummyfuel.repository.MenuItemRepository;
 import com.gotummyfuel.repository.OrderRepository;
+import com.gotummyfuel.repository.DailyClosingRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,8 @@ import java.util.List;
 import java.time.DayOfWeek;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class OrderService {
@@ -29,6 +32,9 @@ public class OrderService {
 
     @Autowired
     private TableService tableService;
+
+    @Autowired
+    private DailyClosingRepository dailyClosingRepository;
 
     @Value("${menu.time-zone:Asia/Kolkata}")
     private String menuTimeZone;
@@ -48,6 +54,10 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
         tableService.getTable(request.getTableNumber());
+        ZonedDateTime orderTime = ZonedDateTime.now(ZoneId.of(menuTimeZone));
+        if (dailyClosingRepository.findByBusinessDateAndActiveTrue(orderTime.toLocalDate()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Today's report is closed; reopen it before taking new orders");
+        }
 
         MenuItem menuItem = menuItemRepository.findById(request.getMenuItemId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
@@ -67,6 +77,7 @@ public class OrderService {
                     newOrder.setMenuItem(menuItem);
                     newOrder.setPriceAtOrder(menuItem.getPrice());
                     newOrder.setStatus(Order.OrderStatus.OPEN);
+                    newOrder.setTimestamp(ZonedDateTime.now(ZoneId.of(menuTimeZone)).toLocalDateTime());
                     newOrder.setQuantity(0);
                     return newOrder;
                 });
@@ -99,8 +110,19 @@ public class OrderService {
         return orderRepository.findByTableNumber(tableNumber);
     }
 
+    public List<Order> getPaidOrdersForTable(Integer tableNumber) {
+        return orderRepository.findByTableNumberAndStatus(tableNumber, Order.OrderStatus.PAID).stream()
+                .sorted((left, right) -> paidTime(right).compareTo(paidTime(left)))
+                .toList();
+    }
+
     @Transactional
-    public void payTable(Integer tableNumber) {
+    public List<Order> payTable(
+            Integer tableNumber,
+            Order.PaymentMethod paymentMethod,
+            String customerName,
+            String customerMobile
+    ) {
         if (tableNumber == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Table number is required");
         }
@@ -108,15 +130,37 @@ public class OrderService {
         if (openOrders.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No open orders for table " + tableNumber);
         }
-        openOrders.forEach(order -> order.setStatus(Order.OrderStatus.PAID));
-        orderRepository.saveAll(openOrders);
+        if (paymentMethod == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a payment method");
+        }
+        String savedCustomerName = optionalText(customerName, 100, "Customer name");
+        String savedCustomerMobile = optionalText(customerMobile, 20, "Mobile number");
+        ZonedDateTime paymentTime = ZonedDateTime.now(ZoneId.of(menuTimeZone));
+        if (dailyClosingRepository.findByBusinessDateAndActiveTrue(paymentTime.toLocalDate()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Today's report is closed; reopen it before taking payment");
+        }
+        LocalDateTime paidAt = paymentTime.toLocalDateTime();
+        String paymentReference = UUID.randomUUID().toString();
+        openOrders.forEach(order -> {
+            order.setStatus(Order.OrderStatus.PAID);
+            order.setPaymentMethod(paymentMethod);
+            order.setPaidAt(paidAt);
+            order.setPaymentReference(paymentReference);
+            order.setCustomerName(savedCustomerName);
+            order.setCustomerMobile(savedCustomerMobile);
+        });
+        List<Order> paidOrders = orderRepository.saveAll(openOrders);
         tableService.freeTable(tableNumber);
+        return paidOrders;
     }
 
     @Transactional
     public void deleteOrder(Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        if (order.getStatus() != Order.OrderStatus.OPEN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paid orders are part of the bill history and cannot be deleted");
+        }
         orderRepository.delete(order);
         // Check if table still has open orders
         List<Order> remaining = orderRepository.findByTableNumberAndStatus(
@@ -124,5 +168,18 @@ public class OrderService {
         if (remaining.isEmpty()) {
             tableService.freeTable(order.getTableNumber());
         }
+    }
+
+    private LocalDateTime paidTime(Order order) {
+        return order.getPaidAt() == null ? order.getTimestamp() : order.getPaidAt();
+    }
+
+    private String optionalText(String value, int maxLength, String fieldName) {
+        if (value == null || value.isBlank()) return null;
+        String trimmed = value.trim();
+        if (trimmed.length() > maxLength) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, fieldName + " must be at most " + maxLength + " characters");
+        }
+        return trimmed;
     }
 }

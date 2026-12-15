@@ -36,6 +36,6 @@
   .day-selector { gap: 10px; }
   .day-check { min-height: 30px; }
   .item-status-row { padding: 12px; }
-  .menu-table { min-width: 720px; }
+  .menu-table { min-width: 800px; }
   .menu-table th, .menu-table td { padding: 10px 8px; }
 }

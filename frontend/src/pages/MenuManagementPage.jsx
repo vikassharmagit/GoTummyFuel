@@ -9,7 +9,7 @@ const DAYS = [
 ];
 
 const emptyForm = {
-  name: '', category: 'General', price: '', availableDays: DAYS.map(([day]) => day), active: true,
+  name: '', category: 'General', price: '', calories: '', availableDays: DAYS.map(([day]) => day), active: true,
 };
 
 export default function MenuManagementPage() {
@@ -49,7 +49,11 @@ export default function MenuManagementPage() {
     setSaving(true);
     setMessage(null);
     try {
-      const payload = { ...form, price: Number(form.price) };
+      const payload = {
+        ...form,
+        price: Number(form.price),
+        calories: form.calories === '' ? null : Number(form.calories),
+      };
       if (editingId) {
         await api.put(`/menu/${editingId}`, payload);
       } else {
@@ -71,6 +75,7 @@ export default function MenuManagementPage() {
       name: item.name,
       category: item.category || 'General',
       price: item.price,
+      calories: item.calories ?? '',
       availableDays: item.availableDays || [],
       active: item.active,
     });
@@ -108,6 +113,7 @@ export default function MenuManagementPage() {
             <label>Item name<input className="input" value={form.name} onChange={(e) => updateField('name', e.target.value)} placeholder="Veg Cutlet" required /></label>
             <label>Category<input className="input" value={form.category} onChange={(e) => updateField('category', e.target.value)} placeholder="Snacks" required /></label>
             <label>Price (INR)<input className="input" type="number" min="0" step="0.01" value={form.price} onChange={(e) => updateField('price', e.target.value)} required /></label>
+            <label>Calories (kcal)<input className="input" type="number" min="0" step="1" inputMode="numeric" value={form.calories} onChange={(e) => updateField('calories', e.target.value)} placeholder="Enter calories" /></label>
             <fieldset className="day-selector"><legend>Available on</legend>{DAYS.map(([day, label]) => <label key={day} className="day-check"><input type="checkbox" checked={form.availableDays.includes(day)} onChange={() => toggleDay(day)} />{label}</label>)}</fieldset>
             <div className="item-status-row">
               <div>
@@ -126,7 +132,7 @@ export default function MenuManagementPage() {
 
         <section className="menu-catalog" aria-label="Menu catalog">
           <div className="menu-section-heading"><h2>Catalog</h2><span>{items.length} items</span></div>
-          <div className="menu-table-wrap"><table className="menu-table"><thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Price</th><th>Days</th><th>Status</th><th>Actions</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}><td>{item.itemCode}</td><td>{item.name}</td><td>{item.category}</td><td>₹{Number(item.price).toFixed(2)}</td><td>{(item.availableDays || []).map((day) => day.slice(0, 3)).join(', ')}</td><td><span className={item.active ? 'status-active' : 'status-inactive'}>{item.active ? 'Active' : 'Inactive'}</span></td><td><button className="btn btn-ghost btn-sm" onClick={() => editItem(item)}>Edit</button>{item.active && <button className="btn btn-danger btn-sm" onClick={() => deactivateItem(item)}>Remove</button>}</td></tr>)}</tbody></table></div>
+          <div className="menu-table-wrap"><table className="menu-table"><thead><tr><th>Code</th><th>Item</th><th>Category</th><th>Price</th><th>Calories</th><th>Days</th><th>Status</th><th>Actions</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}><td>{item.itemCode}</td><td>{item.name}</td><td>{item.category}</td><td>₹{Number(item.price).toFixed(2)}</td><td>{item.calories == null ? 'Not set' : `${item.calories} kcal`}</td><td>{(item.availableDays || []).map((day) => day.slice(0, 3)).join(', ')}</td><td><span className={item.active ? 'status-active' : 'status-inactive'}>{item.active ? 'Active' : 'Inactive'}</span></td><td><button className="btn btn-ghost btn-sm" onClick={() => editItem(item)}>Edit</button>{item.active && <button className="btn btn-danger btn-sm" onClick={() => deactivateItem(item)}>Remove</button>}</td></tr>)}</tbody></table></div>
         </section>
       </main>
     </div>

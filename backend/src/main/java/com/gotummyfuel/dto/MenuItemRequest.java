@@ -8,6 +8,7 @@ public record MenuItemRequest(
         String name,
         String category,
         BigDecimal price,
+        Integer calories,
         Set<DayOfWeek> availableDays,
         Boolean active
 ) {
