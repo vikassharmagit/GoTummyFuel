@@ -28,6 +28,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.Base64;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -78,6 +79,9 @@ class GoTummyFuelApplicationTests {
                 "Test",
                 new BigDecimal("42.00"),
                 315,
+                null,
+                null,
+                false,
                 EnumSet.allOf(DayOfWeek.class),
                 true
         ));
@@ -88,6 +92,36 @@ class GoTummyFuelApplicationTests {
                         .jsonPath("$[*].name", hasItem("Calories Test Item")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .jsonPath("$[*].calories", hasItem(315)));
+    }
+
+    @Test
+    void menuPhotoIsStoredAndServedFromPublicMenuEndpoint() throws Exception {
+        byte[] photoBytes = "optimized-menu-photo".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        MenuItem item = menuItemService.create(new MenuItemRequest(
+                "Photo Test Item",
+                "Test",
+                new BigDecimal("42.00"),
+                null,
+                Base64.getEncoder().encodeToString(photoBytes),
+                "image/webp",
+                false,
+                EnumSet.allOf(DayOfWeek.class),
+                true
+        ));
+
+        mockMvc.perform(get("/api/public/menu/" + item.getId() + "/photo"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().contentType("image/webp"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().bytes(photoBytes));
+
+        mockMvc.perform(get("/api/public/menu"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$[?(@.name == 'Photo Test Item')].photoUrl", hasItem("/api/public/menu/" + item.getId() + "/photo")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$[?(@.name == 'Photo Test Item')].photoData").doesNotExist());
     }
 
     @Test

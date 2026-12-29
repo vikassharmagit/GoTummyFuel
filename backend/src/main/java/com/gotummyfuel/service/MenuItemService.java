@@ -14,9 +14,14 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Base64;
+import java.util.Set;
 
 @Service
 public class MenuItemService {
+    private static final int MAX_PHOTO_BYTES = 300 * 1024;
+    private static final Set<String> ALLOWED_PHOTO_TYPES = Set.of("image/webp", "image/jpeg", "image/png");
+
     private final MenuItemRepository menuItemRepository;
 
     @Value("${menu.time-zone:Asia/Kolkata}")
@@ -58,6 +63,24 @@ public class MenuItemService {
         menuItemRepository.save(item);
     }
 
+    public byte[] getPhoto(Long id) {
+        MenuItem item = menuItemRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+        if (item.getPhotoData() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item photo not found");
+        }
+        return item.getPhotoData();
+    }
+
+    public String getPhotoContentType(Long id) {
+        MenuItem item = menuItemRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+        if (item.getPhotoData() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item photo not found");
+        }
+        return item.getPhotoContentType();
+    }
+
     private void apply(MenuItem item, MenuItemRequest request) {
         BigDecimal price = request.price();
         if (price == null || price.signum() < 0) {
@@ -73,8 +96,33 @@ public class MenuItemService {
         item.setCategory(required(request.category(), "Category is required"));
         item.setPrice(price);
         item.setCalories(request.calories());
+        applyPhoto(item, request);
         item.setAvailableDays(EnumSet.copyOf(request.availableDays()));
         item.setActive(request.active() == null || request.active());
+    }
+
+    private void applyPhoto(MenuItem item, MenuItemRequest request) {
+        if (Boolean.TRUE.equals(request.removePhoto())) {
+            item.setPhotoData(null);
+            item.setPhotoContentType(null);
+            return;
+        }
+        if (request.photoBase64() == null || request.photoBase64().isBlank()) return;
+        if (!ALLOWED_PHOTO_TYPES.contains(request.photoContentType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo must be a JPEG, PNG, or WebP image");
+        }
+        try {
+            byte[] photo = Base64.getDecoder().decode(request.photoBase64());
+            if (photo.length == 0 || photo.length > MAX_PHOTO_BYTES) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Optimized photo must be 300 KB or smaller");
+            }
+            item.setPhotoData(photo);
+            item.setPhotoContentType(request.photoContentType());
+        } catch (ResponseStatusException exception) {
+            throw exception;
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Photo data is invalid");
+        }
     }
 
     private String nextItemCode() {

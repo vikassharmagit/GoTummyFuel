@@ -9,6 +9,9 @@ public record MenuItemRequest(
         String category,
         BigDecimal price,
         Integer calories,
+        String photoBase64,
+        String photoContentType,
+        Boolean removePhoto,
         Set<DayOfWeek> availableDays,
         Boolean active
 ) {

@@ -8,6 +8,16 @@
 .menu-section-heading h2 { margin: 0; font-size: 1.1rem; }.menu-section-heading span { color: var(--text-muted); font-size: .9rem; }
 .menu-form { display: grid; gap: 16px; }
 .menu-form > label { display: grid; gap: 6px; font-size: .86rem; font-weight: 600; }
+.menu-photo-field { display: grid; gap: 7px; }
+.menu-photo-field > label { font-size: .86rem; font-weight: 600; }
+.menu-photo-field > label span, .menu-photo-field > p { color: var(--text-muted); font-size: .76rem; font-weight: 400; }
+.menu-photo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.menu-photo-preview { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--glass-border); border-radius: 6px; background: var(--bg-primary); }
+.menu-photo-select { cursor: pointer; }
+.menu-photo-remove { color: var(--accent-red); }
+.menu-photo-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+.menu-photo-input:focus-visible + .menu-photo-select { outline: 2px solid var(--accent-amber); outline-offset: 2px; }
+.menu-catalog-photo { width: 48px; height: 48px; object-fit: cover; border-radius: 5px; background: var(--bg-primary); }
 .day-selector { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .day-selector legend { font-size: .86rem; font-weight: 600; margin-bottom: 8px; }
 .day-check { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; color: var(--text-secondary); }
@@ -36,6 +46,6 @@
   .day-selector { gap: 10px; }
   .day-check { min-height: 30px; }
   .item-status-row { padding: 12px; }
-  .menu-table { min-width: 800px; }
+  .menu-table { min-width: 900px; }
   .menu-table th, .menu-table td { padding: 10px 8px; }
 }

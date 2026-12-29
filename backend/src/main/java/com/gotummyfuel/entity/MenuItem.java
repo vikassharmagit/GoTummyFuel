@@ -1,5 +1,7 @@
 package com.gotummyfuel.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -31,6 +33,15 @@ public class MenuItem {
     @Column
     private Integer calories;
 
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    @JsonIgnore
+    private byte[] photoData;
+
+    @JsonIgnore
+    @Column(length = 32)
+    private String photoContentType;
+
     @Column
     private String category = "General";
 
@@ -42,4 +53,9 @@ public class MenuItem {
 
     @Column(nullable = false)
     private Boolean active = true;
+
+    @JsonProperty("photoUrl")
+    public String getPhotoUrl() {
+        return photoData == null || id == null ? null : "/api/public/menu/" + id + "/photo";
+    }
 }
