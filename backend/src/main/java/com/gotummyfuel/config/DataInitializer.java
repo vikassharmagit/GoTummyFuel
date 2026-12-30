@@ -20,6 +20,8 @@ import java.math.BigDecimal;
 import java.io.IOException;
 import java.time.DayOfWeek;
 import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Map;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -51,6 +53,7 @@ public class DataInitializer implements CommandLineRunner {
         });
 
         initializeMenuCatalog();
+        initializeMenuPhotos();
 
         // Upsert admin user and reset the demo password.
         User admin = userRepository.findByUsername("admin").orElse(new User());
@@ -109,5 +112,33 @@ public class DataInitializer implements CommandLineRunner {
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to load menu-items.json", exception);
         }
+    }
+
+    private void initializeMenuPhotos() {
+        Map<String, String> photoByItemName = Map.of(
+                "hotchocolate", "hotChocolate.jpg",
+                "blackcoffee", "blackCoffee.jpg",
+                "bluetea", "blueTea.jpg",
+                "hotcoffee", "hotCoffee.jpg",
+                "vegburger", "vegBurger.jpg"
+        );
+
+        for (MenuItem item : menuItemRepository.findAll()) {
+            String photoName = photoByItemName.get(normalizeItemName(item.getName()));
+            if (photoName == null || item.getPhotoData() != null) {
+                continue;
+            }
+            try (var photo = new ClassPathResource("menu-photos/" + photoName).getInputStream()) {
+                item.setPhotoData(photo.readAllBytes());
+                item.setPhotoContentType("image/jpeg");
+                menuItemRepository.save(item);
+            } catch (IOException exception) {
+                throw new IllegalStateException("Unable to load menu photo " + photoName, exception);
+            }
+        }
+    }
+
+    private String normalizeItemName(String name) {
+        return name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 }
