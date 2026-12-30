@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
@@ -29,6 +29,15 @@ export default function OrderPage() {
   const [draggingOverOrder, setDraggingOverOrder] = useState(false);
   const [draggingOverAdd, setDraggingOverAdd] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showDayClosedDialog, setShowDayClosedDialog] = useState(false);
+  const dayClosedDialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dayClosedDialogRef.current;
+    if (!dialog) return;
+    if (showDayClosedDialog && !dialog.open) dialog.showModal();
+    if (!showDayClosedDialog && dialog.open) dialog.close();
+  }, [showDayClosedDialog]);
 
   const billHistory = useMemo(() => {
     const groups = new Map();
@@ -115,6 +124,11 @@ export default function OrderPage() {
     if (!menuItemId || itemQuantity < 1 || addingItem) return;
     setAddingItem(true);
     try {
+      const closing = await api.get('/closing');
+      if (closing.data?.closed) {
+        setShowDayClosedDialog(true);
+        return;
+      }
       await api.post('/orders', {
         tableNumber: tableNum,
         menuItemId,
@@ -125,6 +139,10 @@ export default function OrderPage() {
       showToast(`Added ${itemQuantity}× ${item?.name}`);
     } catch (err) {
       const status = err.response?.status;
+      if (status === 409) {
+        setShowDayClosedDialog(true);
+        return;
+      }
       const message = status === 401
         ? 'Your session has expired. Sign in again, then retry adding the item.'
         : err.response?.data?.message || 'Could not add item. Please try again.';
@@ -296,6 +314,34 @@ export default function OrderPage() {
           </button>
         </div>
       )}
+
+      <dialog
+        ref={dayClosedDialogRef}
+        className="day-closed-dialog"
+        aria-labelledby="day-closed-dialog-title"
+        aria-describedby="day-closed-dialog-message"
+        onClose={() => setShowDayClosedDialog(false)}
+      >
+        <h2 id="day-closed-dialog-title">Daily closing is complete</h2>
+        <p id="day-closed-dialog-message">
+          The day close is done, you will not able to take any order for today, please go to daily closing and reopen the day
+        </p>
+        <div className="day-closed-dialog-actions">
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => setShowDayClosedDialog(false)}>
+            OK
+          </button>
+          <button
+            className="btn btn-primary btn-sm"
+            type="button"
+            onClick={() => {
+              setShowDayClosedDialog(false);
+              navigate('/daily-closing');
+            }}
+          >
+            Go to Daily Closing
+          </button>
+        </div>
+      </dialog>
 
       <div className="order-layout">
         {/* Left: Menu */}

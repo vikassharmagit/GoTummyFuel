@@ -1,6 +1,7 @@
 package com.gotummyfuel.service;
 
 import com.gotummyfuel.dto.DailyClosingResponse;
+import com.gotummyfuel.dto.DailyClosingCalendarDay;
 import com.gotummyfuel.dto.RefundRequest;
 import com.gotummyfuel.entity.DailyClosing;
 import com.gotummyfuel.entity.Order;
@@ -17,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -24,6 +26,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class DailyClosingService {
@@ -48,6 +52,31 @@ public class DailyClosingService {
 
     public DailyClosingResponse getReport(LocalDate date) {
         return calculate(date == null ? today() : date);
+    }
+
+    public List<DailyClosingCalendarDay> getCalendar(YearMonth month) {
+        YearMonth selectedMonth = month == null
+                ? YearMonth.from(today())
+                : month;
+        if (selectedMonth.isAfter(YearMonth.from(today()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Future dates are not available");
+        }
+
+        List<Order> paidOrders = orderRepository.findByStatus(Order.OrderStatus.PAID);
+        Set<LocalDate> datesWithSales = paidOrders.stream()
+                .filter(order -> order.getPriceAtOrder()
+                        .multiply(BigDecimal.valueOf(order.getQuantity())).signum() > 0)
+                .map(this::paymentDate)
+                .map(LocalDateTime::toLocalDate)
+                .filter(date -> YearMonth.from(date).equals(selectedMonth))
+                .collect(Collectors.toSet());
+
+        List<DailyClosingCalendarDay> days = new ArrayList<>();
+        for (int day = 1; day <= selectedMonth.lengthOfMonth(); day++) {
+            LocalDate date = selectedMonth.atDay(day);
+            days.add(new DailyClosingCalendarDay(date, datesWithSales.contains(date)));
+        }
+        return days;
     }
 
     @Transactional

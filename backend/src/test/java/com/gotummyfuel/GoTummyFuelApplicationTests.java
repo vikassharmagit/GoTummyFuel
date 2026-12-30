@@ -2,8 +2,10 @@ package com.gotummyfuel;
 
 import com.gotummyfuel.dto.MenuItemRequest;
 import com.gotummyfuel.dto.RefundRequest;
+import com.gotummyfuel.dto.DailyClosingCalendarDay;
 import com.gotummyfuel.entity.MenuItem;
 import com.gotummyfuel.entity.Order;
+import com.gotummyfuel.repository.CustomerContactRepository;
 import com.gotummyfuel.repository.MenuItemRepository;
 import com.gotummyfuel.repository.OrderRepository;
 import com.gotummyfuel.repository.UserRepository;
@@ -21,14 +23,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.EnumSet;
 import java.util.Base64;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -54,6 +59,9 @@ class GoTummyFuelApplicationTests {
     private MenuItemRepository menuItemRepository;
 
     @Autowired
+    private CustomerContactRepository customerContactRepository;
+
+    @Autowired
     private OrderRepository orderRepository;
 
     @Autowired
@@ -70,6 +78,66 @@ class GoTummyFuelApplicationTests {
     void publicMenuIsAvailableWithoutStaffLogin() throws Exception {
         mockMvc.perform(get("/api/public/menu"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void customerPhoneIsSavedAndRepeatVisitsUpdateTheSameRecord() throws Exception {
+        String request = "{\"mobileNumber\":\"9123456789\"}";
+
+        mockMvc.perform(post("/api/public/customer-contact")
+                        .contentType(APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/public/customer-contact")
+                        .contentType(APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isNoContent());
+
+        assertThat(customerContactRepository.findAll())
+                .filteredOn(contact -> contact.getMobileNumber().equals("9123456789"))
+                .hasSize(1);
+    }
+
+    @Test
+    void customerPhoneEndpointRejectsInvalidNumbers() throws Exception {
+        mockMvc.perform(post("/api/public/customer-contact")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"mobileNumber\":\"12345\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void closingCalendarMarksDatesWithPaidSales() {
+        MenuItem item = new MenuItem();
+        item.setItemCode("CALENDAR-TEST");
+        item.setName("Calendar Test Item");
+        item.setCategory("Test");
+        item.setPrice(new BigDecimal("10.00"));
+        item.setAvailableDays(EnumSet.allOf(DayOfWeek.class));
+        item.setActive(true);
+        item = menuItemRepository.save(item);
+
+        LocalDateTime paidAt = LocalDateTime.of(2025, 3, 12, 14, 30);
+        Order order = new Order();
+        order.setTableNumber(1);
+        order.setMenuItem(item);
+        order.setQuantity(1);
+        order.setPriceAtOrder(new BigDecimal("10.00"));
+        order.setStatus(Order.OrderStatus.PAID);
+        order.setPaidAt(paidAt);
+        order.setTimestamp(paidAt);
+        order.setPaymentMethod(Order.PaymentMethod.CASH);
+        orderRepository.save(order);
+
+        var calendar = dailyClosingService.getCalendar(YearMonth.of(2025, 3));
+        assertThat(calendar)
+                .filteredOn(day -> day.date().equals(LocalDate.of(2025, 3, 12)))
+                .extracting(DailyClosingCalendarDay::hasSales)
+                .containsExactly(true);
+        assertThat(calendar)
+                .filteredOn(day -> day.date().equals(LocalDate.of(2025, 3, 13)))
+                .extracting(DailyClosingCalendarDay::hasSales)
+                .containsExactly(false);
     }
 
     @Test

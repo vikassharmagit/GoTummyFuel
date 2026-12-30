@@ -5,6 +5,41 @@
 .daily-closing-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
 .daily-closing-actions label, .refund-form label { display: grid; gap: 5px; color: var(--text-secondary); font-size: .8rem; font-weight: 600; }
 .daily-closing-actions .input { min-height: 38px; }
+.closing-date-picker { position: relative; display: grid; gap: 5px; }
+.closing-date-label { color: var(--text-secondary); font-size: .8rem; font-weight: 600; }
+.closing-date-trigger { display: flex; width: 184px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 11px; color: var(--text-primary); font: inherit; cursor: pointer; }
+.closing-date-trigger-icon { color: var(--text-muted); }
+.closing-date-trigger:focus-visible, .closing-calendar button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.closing-calendar { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 300px; padding: 12px; border: 1px solid var(--glass-border); border-radius: 8px; background: var(--bg-primary); box-shadow: var(--shadow-card); }
+.closing-calendar-header { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 6px; margin-bottom: 8px; }
+.closing-calendar-header h2 { margin: 0; color: var(--text-primary); font-size: .96rem; text-align: center; }
+.closing-calendar-nav { width: 36px; height: 34px; border: 1px solid var(--glass-border); border-radius: 6px; background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.closing-calendar-nav:hover:not(:disabled) { background: var(--bg-card-hover); }
+.closing-calendar-nav:disabled { opacity: .4; cursor: not-allowed; }
+.closing-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.closing-calendar-weekdays { margin-bottom: 4px; }
+.closing-calendar-weekdays span { display: grid; height: 28px; place-items: center; color: var(--text-muted); font-size: .7rem; font-weight: 700; }
+.closing-calendar-empty-cell { width: 100%; aspect-ratio: 1; }
+.closing-calendar-day { width: 100%; aspect-ratio: 1; border: 1px solid transparent; border-radius: 6px; background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: .78rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.closing-calendar-day.has-sales { border-color: color-mix(in srgb, var(--accent-green) 50%, transparent); background: color-mix(in srgb, var(--accent-green) 18%, var(--bg-card)); }
+.closing-calendar-day.no-sales { border-color: color-mix(in srgb, var(--accent-red) 50%, transparent); background: color-mix(in srgb, var(--accent-red) 16%, var(--bg-card)); }
+.closing-calendar-day.status-unknown { border-color: var(--glass-border); }
+.closing-calendar-day:hover:not(:disabled) { filter: brightness(1.12); }
+.closing-calendar-day.is-selected { outline: 2px solid var(--text-primary); outline-offset: 1px; font-weight: 800; }
+.closing-calendar-day:disabled { border-color: transparent; background: transparent; color: var(--text-muted); cursor: not-allowed; opacity: .45; }
+.closing-calendar-footer { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-border); }
+.closing-calendar-legend { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: .7rem; white-space: nowrap; }
+.closing-calendar-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.closing-calendar-legend i.has-sales { background: var(--accent-green); }
+.closing-calendar-legend i.no-sales { background: var(--accent-red); }
+.closing-calendar-fetch-status { margin-left: auto; color: var(--text-muted); font-size: .68rem; text-align: right; }
+.closing-confirm-dialog { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(calc(100% - 32px), 440px); max-height: calc(100dvh - 32px); overflow-y: auto; margin: 0; padding: 22px; border: 1px solid var(--glass-border); border-radius: 8px; background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-card); }
+.closing-confirm-dialog::backdrop { background: rgba(8, 9, 18, .68); }
+.closing-confirm-dialog h2 { margin: 0; color: var(--text-primary); font-size: 1.15rem; }
+.closing-confirm-dialog p { margin: 10px 0 20px; color: var(--text-secondary); font-size: .9rem; line-height: 1.55; }
+.closing-confirm-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.closing-confirm-actions .btn-primary { background: var(--accent-red); }
+.closing-confirm-actions .btn-primary:hover { filter: brightness(.92); }
 .daily-closing-content { width: min(100%, 1440px); margin: 0 auto; padding: 24px 32px 48px; }
 .closing-status-line { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
 .closing-status-line h2 { margin: 0 0 5px; font-size: 1.15rem; }
@@ -34,5 +69,5 @@
 .refund-actions { display: flex; gap: 8px; }
 .refund-disclaimer { grid-column: 1 / -1; }
 @media (max-width: 900px) { .closing-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }.refund-form { grid-template-columns: 1fr 1fr; }.refund-form > div:first-child { grid-column: 1 / -1; } }
-@media (max-width: 600px) { .daily-closing-header { display: grid; padding: 18px 16px; }.daily-closing-actions { align-items: end; }.daily-closing-actions label { flex: 1 1 100%; }.daily-closing-content { padding: 18px 16px 36px; }.closing-total { min-height: 76px; padding: 12px; }.closing-total strong { font-size: 1rem; }.closing-status-line { align-items: flex-start; }.refund-form { grid-template-columns: 1fr; }.refund-form > div:first-child, .refund-disclaimer { grid-column: auto; } }
+@media (max-width: 600px) { .daily-closing-header { display: grid; padding: 18px 16px; }.daily-closing-actions { align-items: end; }.closing-date-picker { flex: 1 1 100%; }.closing-date-trigger { width: 100%; }.closing-calendar { right: auto; left: 0; width: min(300px, calc(100vw - 32px)); }.daily-closing-content { padding: 18px 16px 36px; }.closing-total { min-height: 76px; padding: 12px; }.closing-total strong { font-size: 1rem; }.closing-status-line { align-items: flex-start; }.refund-form { grid-template-columns: 1fr; }.refund-form > div:first-child, .refund-disclaimer { grid-column: auto; } }
 @media print { .no-print { display: none !important; }.daily-closing-page { background: #fff; color: #111; }.daily-closing-content { width: 100%; padding: 0; }.closing-totals, .closing-table-wrap { background: #fff; border-color: #aaa; }.closing-total { background: #fff !important; }.closing-table th, .closing-table td { border-color: #ccc; } }

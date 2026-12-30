@@ -8,6 +8,7 @@ export default function PublicMenuPage() {
   const [status, setStatus] = useState('welcome');
   const [mobileNumber, setMobileNumber] = useState('');
   const [mobileError, setMobileError] = useState('');
+  const [savingMobile, setSavingMobile] = useState(false);
 
   const menuGroups = useMemo(() => items.reduce((groups, item) => {
     const category = item.category || 'Menu';
@@ -34,12 +35,23 @@ export default function PublicMenuPage() {
     return () => { active = false; };
   }, [status]);
 
-  const continueToMenu = (withMobile) => {
+  const continueToMenu = async (withMobile) => {
     if (withMobile && !/^\d{10}$/.test(mobileNumber.trim())) {
       setMobileError('Enter a valid 10-digit mobile number, or continue as guest.');
       return;
     }
     setMobileError('');
+    if (withMobile) {
+      setSavingMobile(true);
+      try {
+        await api.post('/public/customer-contact', { mobileNumber: mobileNumber.trim() });
+      } catch {
+        setMobileError('We could not save your number. Please try again, or continue as guest.');
+        setSavingMobile(false);
+        return;
+      }
+      setSavingMobile(false);
+    }
     setStatus('loading');
   };
 
@@ -53,7 +65,7 @@ export default function PublicMenuPage() {
       {status === 'welcome' && (
         <section className="public-menu-welcome" aria-labelledby="public-menu-welcome-title">
           <h2 id="public-menu-welcome-title">Welcome</h2>
-          <p>Enter your mobile number to continue, or browse the menu as a guest.</p>
+          <p>Enter your mobile number to save it with your visit, or browse the menu as a guest without saving it.</p>
           <form
             className="public-menu-entry-form"
             onSubmit={(event) => { event.preventDefault(); continueToMenu(true); }}
@@ -75,7 +87,9 @@ export default function PublicMenuPage() {
               aria-invalid={Boolean(mobileError)}
             />
             {mobileError && <p className="public-menu-mobile-error" id="public-menu-mobile-error">{mobileError}</p>}
-            <button className="public-menu-continue" type="submit">Continue to menu</button>
+            <button className="public-menu-continue" type="submit" disabled={savingMobile}>
+              {savingMobile ? 'Saving number...' : 'Continue to menu'}
+            </button>
             <button className="public-menu-guest" type="button" onClick={() => continueToMenu(false)}>
               Continue as guest
             </button>

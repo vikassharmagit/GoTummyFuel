@@ -1,6 +1,7 @@
 package com.gotummyfuel.controller;
 
 import com.gotummyfuel.dto.DailyClosingResponse;
+import com.gotummyfuel.dto.DailyClosingCalendarDay;
 import com.gotummyfuel.dto.RefundRequest;
 import com.gotummyfuel.service.DailyClosingService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -9,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/closing")
@@ -24,6 +27,13 @@ public class DailyClosingController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
         return ResponseEntity.ok(dailyClosingService.getReport(date));
+    }
+
+    @GetMapping("/calendar")
+    public ResponseEntity<List<DailyClosingCalendarDay>> getCalendar(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month
+    ) {
+        return ResponseEntity.ok(dailyClosingService.getCalendar(month));
     }
 
     @PostMapping("/close")
